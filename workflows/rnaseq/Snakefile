@@ -225,7 +225,7 @@ rule salmon_index:
     input:
         f"{REFERENCES}/transcriptome.fa.gz",
     output:
-        f"{REFERENCES}/salmon/versionInfo.json",
+        f"{REFERENCES}/salmon/info.json",
     log:
         f"{REFERENCES}/logs/salmon.log",
     resources:
@@ -233,9 +233,8 @@ rule salmon_index:
         runtime="2h",
     params:
         outdir=f"{REFERENCES}/salmon",
-    run:
-        outdir = os.path.dirname(output[0])
-        shell("salmon index --transcripts {input} --index {outdir} &> {log}")
+    shell:
+        "salmon index --transcripts {input} --index {params.outdir} &> {log}"
 
 
 rule conversion_refflat:
@@ -684,7 +683,7 @@ rule preseq:
 rule salmon:
     input:
         fastq=rules.cutadapt.output,
-        index=f"{REFERENCES}/salmon/versionInfo.json",
+        index=f"{REFERENCES}/salmon/info.json",
     output:
         "data/rnaseq_samples/{sample}/{sample}.salmon/quant.sf",
     log:
