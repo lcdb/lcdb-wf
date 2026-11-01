@@ -23,12 +23,19 @@ if [ -z "$LCDBWF_SNAKEMAKE_PROFILE" ]; then
         PROFILE_CMD="--profile $SNAKEMAKE_PROFILE"
     fi
 else
-# LCDBWF_SNAKEMAKE_PROFILE takes priority if both profile variables are set
-PROFILE_CMD="--profile $LCDBWF_SNAKEMAKE_PROFILE"
+    # LCDBWF_SNAKEMAKE_PROFILE (more specific) wins over more the more general
+    # SNAKEMAKE_PROFILE.
+    PROFILE_CMD="--profile $LCDBWF_SNAKEMAKE_PROFILE"
 fi
 
 # Timestamped log file
 LOGFILE="Snakefile_$(date +"%Y-%m-%d_%H%M").log"
+
+# If LCDBWF_SNAKEMAKE_HOOK points to a script, then run it before exiting this
+# wrapper. E.g., if you need to fix permissions or export data.
+if [ -n "$LCDBWF_SNAKEMAKE_HOOK" ] && [ -x "$LCDBWF_SNAKEMAKE_HOOK" ]; then
+    trap '"$LCDBWF_SNAKEMAKE_HOOK" "$PWD" >> "$LOGFILE" 2>&1' EXIT
+fi
 
 (
     time snakemake \
