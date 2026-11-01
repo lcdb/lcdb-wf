@@ -62,11 +62,13 @@ The primary output of the Snakefile consists of the following:
   data/rnaseq_samples/{sample_id}/{sample_id}.cutadapt.bam.neg.bigwig
   data/rnaseq_samples/{sample_id}/{sample_id}.cutadapt.bam.pos.bigwig
 
-- Single featureCounts file with all samples:
+- A single featureCounts table with all samples, plus the assignment summary
+  consumed by MultiQC:
 
 .. code-block:: text
 
   data/rnaseq_aggregation/featurecounts.txt
+  data/rnaseq_aggregation/featurecounts.txt.summary
 
 - MultiQC output:
 

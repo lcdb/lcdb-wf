@@ -580,7 +580,8 @@ rule featurecounts:
             sample=SAMPLES,
         ),
     output:
-        "data/rnaseq_aggregation/featurecounts.txt",
+        counts="data/rnaseq_aggregation/featurecounts.txt",
+        summary="data/rnaseq_aggregation/featurecounts.txt.summary",
     log:
         "data/rnaseq_aggregation/featurecounts.txt.log",
     threads: 8
@@ -601,7 +602,7 @@ rule featurecounts:
             "{p_arg} "
             "-T {threads} "
             "-a {input.annotation} "
-            "-o {output} "
+            "-o {output.counts} "
             "{input.bam} "
             "&> {log}"
         )
@@ -881,7 +882,7 @@ rule multiqc:
             expand(rules.bigwig_pos.output, sample=SAMPLES),
             expand(rules.bigwig_neg.output, sample=SAMPLES),
             rules.rrna_libsizes_table.output,
-            rules.featurecounts.output,
+            rules.featurecounts.output.summary,
         ),
         config="config/multiqc_config.yaml",
     output:

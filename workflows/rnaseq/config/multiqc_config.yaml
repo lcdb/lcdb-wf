@@ -74,11 +74,10 @@ module_order:
     - picard
     - rseqc
     - salmon
-    - featurecounts:
-        name: 'featureCounts'
-        path_filters:
-            - 'featurecounts.txt.summary'
-
+  - featurecounts:
+      name: 'featureCounts'
+      path_filters:
+        - '*featurecounts.txt.summary'
 remove_sections:
   - fastqc_status_checks
 
