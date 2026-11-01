@@ -122,7 +122,6 @@ rule rrna_fasta:
             f"https://www.arb-silva.de/fileadmin/silva_databases/release_{params.silva_release.replace('.', '_')}/Exports/SILVA_{params.silva_release}_LSURef_NR99_tax_silva.fasta.gz",
             f"https://www.arb-silva.de/fileadmin/silva_databases/release_{params.silva_release.replace('.', '_')}/Exports/SILVA_{params.silva_release}_SSURef_NR99_tax_silva.fasta.gz",
         ]
-
         # Keep only sequences for the configured organism
         utils.download_and_postprocess(
             urls=urls,
@@ -155,11 +154,11 @@ rule rrna_index:
         f"{REFERENCES}/bowtie2/rrna.fa.gz",
     log:
         f"{REFERENCES}/logs/bowtie2_rrna.log",
+    threads: 8
     resources:
         mem="32g",
         disk="50g",
         runtime="8h",
-    threads: 8
     run:
         prefix = subpath(output[0], strip_suffix=".1.bt2")
         shell("bowtie2-build --threads {threads} {input} {prefix} &> {log}")
@@ -229,11 +228,11 @@ rule salmon_index:
         f"{REFERENCES}/salmon/versionInfo.json",
     log:
         f"{REFERENCES}/logs/salmon.log",
-    params:
-        outdir=f"{REFERENCES}/salmon",
     resources:
         mem="32g",
         runtime="2h",
+    params:
+        outdir=f"{REFERENCES}/salmon",
     run:
         outdir = os.path.dirname(output[0])
         shell("salmon index --transcripts {input} --index {outdir} &> {log}")
@@ -276,12 +275,12 @@ rule chromsizes:
         f"{REFERENCES}/genome.chromsizes",
     log:
         f"{REFERENCES}/logs/genome.chromsizes.log",
-    params:
-        # java_args='-Xmx2g'  # [enable for test]
-        java_args="-Xmx20g",  # [disable for test]
     resources:
         mem="24g",
         runtime="2h",
+    params:
+        # java_args='-Xmx2g'  # [enable for test]
+        java_args="-Xmx20g",  # [disable for test]
     shell:
         "export LC_COLLATE=C; "
         "rm -f {output}.tmp "
@@ -368,15 +367,15 @@ rule cutadapt:
 rule fastqc:
     input:
         "data/rnaseq_samples/{sample}/{sample}{suffix}",
-    threads: 1
     output:
         html="data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.html",
         zip="data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.zip",
+    log:
+        "data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.log",
+    threads: 1
     resources:
         mem="8g",
         runtime="2h",
-    log:
-        "data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.log",
     run:
         outdir = os.path.dirname(output.html) or "."
         outfile = os.path.basename(input[0])
@@ -384,7 +383,6 @@ rule fastqc:
             outfile = outfile.replace(s, "")
         out_zip = os.path.join(outdir, outfile + "_fastqc.zip")
         out_html = os.path.join(outdir, outfile + "_fastqc.html")
-
         shell(
             "fastqc "
             "--noextract "
@@ -393,7 +391,6 @@ rule fastqc:
             "{input} "
             "&> {log} "
         )
-
         if not os.path.abspath(out_zip) == os.path.abspath(output.zip):
             shell("mv {out_zip} {output.zip}")
         if not os.path.abspath(out_html) == os.path.abspath(output.html):
@@ -451,7 +448,6 @@ rule star:
             "--outSAMunmapped None "  # do not report aligned reads in output
             "2> {log} "
         )
-
         # move various hard-coded log files to log directory
         logfiles = expand(
             prefix + "{ext}",
@@ -625,12 +621,12 @@ rule rrna_libsizes_table:
         tsv="data/rnaseq_aggregation/rrna_percentages_table.tsv",
         json="data/rnaseq_aggregation/rrna_percentages_table_mqc.yaml",
     threads: 1
-    params:
-        rrna_pattern=lambda wc: "data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam.libsize",
-        fastq_pattern=lambda wc: "data/rnaseq_samples/{sample}/{sample}_R1.cutadapt.fastq.gz.libsize",
     resources:
         mem="2g",
         runtime="2h",
+    params:
+        rrna_pattern=lambda wc: "data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam.libsize",
+        fastq_pattern=lambda wc: "data/rnaseq_samples/{sample}/{sample}_R1.cutadapt.fastq.gz.libsize",
     script:
         "../../scripts/rrna_libsizes_table.py"
 
@@ -681,11 +677,7 @@ rule preseq:
         mem="1g",
         runtime="2h",
     shell:
-        "preseq "
-        "c_curve "
-        "-B {input} "
-        "-o {output} "
-        "&> {log}"
+        "preseq " "c_curve " "-B {input} " "-o {output} " "&> {log}"
 
 
 rule salmon:
@@ -802,12 +794,12 @@ rule bigwig_neg:
         bai=rules.markduplicates.output.bam + ".bai",
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.neg.bigwig",
+    log:
+        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.neg.bigwig.log",
     threads: 8
     resources:
         mem="16g",
         runtime="2h",
-    log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.neg.bigwig.log",
     params:
         strand_arg={
             "unstranded": "",
@@ -834,12 +826,12 @@ rule bigwig_pos:
         bai=rules.markduplicates.output.bam + ".bai",
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.pos.bigwig",
+    log:
+        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.pos.bigwig.log",
     threads: 8
     resources:
         mem="16g",
         runtime="2h",
-    log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.pos.bigwig.log",
     params:
         strand_arg={
             "unstranded": "",
@@ -939,13 +931,13 @@ if utils.detect_sra(sampletable):
             ),
         log:
             "original_data/sra_samples/{sample}/{sample}.fastq.gz.log",
-        params:
-            # extra="-X 100000",  # [enable for test]
-            is_paired=is_paired,
         resources:
             mem="1g",
             disk="1g",
             runtime="2h",
+        params:
+            # extra="-X 100000",  # [enable for test]
+            is_paired=is_paired,
         run:
             srr = sampletable.loc[wildcards.sample, "Run"]
             extra = params.get("extra", "")
