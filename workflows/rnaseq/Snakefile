@@ -460,7 +460,7 @@ rule rRNA:
         fastq="data/rnaseq_samples/{sample}/{sample}_R1.cutadapt.fastq.gz",
         index=f"{REFERENCES}/bowtie2/rrna.1.bt2",
     output:
-        bam="data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam",
+        bam=temporary("data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam"),
     log:
         "data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam.log",
     threads: 6
@@ -620,6 +620,7 @@ rule rrna_libsizes_table:
     output:
         tsv="data/rnaseq_aggregation/rrna_percentages_table.tsv",
         json="data/rnaseq_aggregation/rrna_percentages_table_mqc.yaml",
+        generalstats="data/rnaseq_aggregation/rrna_percentages_generalstats_mqc.yaml",
     threads: 1
     resources:
         mem="2g",

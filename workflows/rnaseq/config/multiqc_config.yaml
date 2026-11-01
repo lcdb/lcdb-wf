@@ -1,8 +1,5 @@
-# Anything to the right of these extensions is removed when generating sample
-# names.  Note that removing .cutadapt (and therefore effectively merging
-# .cutadapt.bam with .cutadapt.fastq.gz and .fastq.gz) is OK because below
-# we're running FastQC on them separately
-#
+show_analysis_paths: False
+# To figure out sample name from files, remove these strings plus everything to the right.
 # See http://multiqc.info/docs/#sample-name-cleaning
 extra_fn_clean_exts:
   - '.cutadapt'
@@ -14,17 +11,12 @@ extra_fn_clean_exts:
   - '.salmon'
   - '_R1'
   - '_R2'
-
-
-# Ignore the rRNA files, which were just cluttering the tables. We're
-# independently calculating the rRNA libsizes anyway, so there's no need for
-# them to be included.
-#
+# Ignore the rRNA bam files since we're making our own summary table for those.
 # See http://multiqc.info/docs/#ignoring-files
 fn_ignore_files:
   - '*rrna.bam*'
-
-# Set the module order to reflect the order of the workflow. Note that here
+# Set the module order to reflect the order of the workflow.
+# Note that this is where we're 
 # we're also running the FastQC module multiple times, and putting them in
 # their logical locations within the order of the workflow.
 #
@@ -34,53 +26,61 @@ fn_ignore_files:
 #
 # See http://multiqc.info/docs/#order-of-modules
 module_order:
-    - fastqc:
-        name: 'FastQC (raw R1)'
-        path_filters_exclude:
-            - '*_R2*'
-            - '*_R1.cutadapt.fastq.gz_fastqc.zip'
-        path_filters:
-            - '*_R1.fastq.gz_fastqc.zip'
-    - fastqc:
-        name: 'FastQC (raw R2)'
-        path_filters_exclude:
-            - '*_R1*'
-            - '*_R2.cutadapt.fastq.gz_fastqc.zip'
-        path_filters:
-            - '*_R2.fastq.gz_fastqc.zip'
-    - rrna_percentages_table
-    - cutadapt
-    - fastqc:
-        name: 'FastQC (trimmed R1)'
-        target: ''
-        path_filters_exclude:
-            - '*_R2*'
-        path_filters:
-            - '*_R1.cutadapt.fastq.gz_fastqc.zip'
-    - fastqc:
-        name: 'FastQC (trimmed R2)'
-        target: ''
-        path_filters_exclude:
-            - '*_R1*'
-        path_filters:
-            - '*_R2.cutadapt.fastq.gz_fastqc.zip'
-    - fastq_screen
-    - bowtie2
-    - fastqc:
-        name: 'FastQC (aligned)'
-        target: ''
-        path_filters:
-            - '*.cutadapt.bam_fastqc.zip'
-    - picard
-    - rseqc
-    - salmon
+  - fastqc:
+      name: 'FastQC (raw R1)'
+      path_filters_exclude:
+        - '*_R2*'
+        - '*_R1.cutadapt.fastq.gz_fastqc.zip'
+      path_filters:
+        - '*_R1.fastq.gz_fastqc.zip'
+  - fastqc:
+      name: 'FastQC (raw R2)'
+      path_filters_exclude:
+        - '*_R1*'
+        - '*_R2.cutadapt.fastq.gz_fastqc.zip'
+      path_filters:
+        - '*_R2.fastq.gz_fastqc.zip'
+  - rrna_percentages_table
+  - cutadapt
+  - fastqc:
+      name: 'FastQC (trimmed R1)'
+      target: ''
+      path_filters_exclude:
+        - '*_R2*'
+      path_filters:
+        - '*_R1.cutadapt.fastq.gz_fastqc.zip'
+  - fastqc:
+      name: 'FastQC (trimmed R2)'
+      target: ''
+      path_filters_exclude:
+        - '*_R1*'
+      path_filters:
+        - '*_R2.cutadapt.fastq.gz_fastqc.zip'
+  - fastq_screen
+  - bowtie2
+  - star
+  - preseq
+  - fastqc:
+      name: 'FastQC (aligned)'
+      target: ''
+      path_filters:
+        - '*.cutadapt.bam_fastqc.zip'
+  - samtools
   - featurecounts:
       name: 'featureCounts'
       path_filters:
         - '*featurecounts.txt.summary'
+  - picard
+  - rseqc
+  - salmon
 remove_sections:
   - fastqc_status_checks
 
+# we're running the custom rRNA and adding that to general stats table, so
+# remove the Picard CollectRnaSeqMetrics column
+table_columns_visible:
+  "Picard: RnaSeqMetrics":
+    PCT_RIBOSOMAL_BASES: False
 
 # This organizes the FastQC general sample table columns so that the different
 # stages are right next to each other, making it easier to compare the effects

@@ -66,3 +66,25 @@ y = {
 }
 with open(snakemake.output.json, "w") as fout:
     yaml.dump(y, fout, default_flow_style=False)
+
+# Keep the full rRNA table as a separate section, and add only its percentage
+# to MultiQC's General Statistics table.
+generalstats = {
+    "id": "rrna_percentages_generalstats",
+    "plot_type": "generalstats",
+    "headers": {
+        "rRNA_percentage": {
+            "title": "% rRNA",
+            "description": "Percentage of trimmed reads mapping to rRNA",
+            "min": 0,
+            "max": 100,
+            "suffix": "%",
+        },
+    },
+    "data": {
+        sample: {"rRNA_percentage": percentage}
+        for sample, percentage in df["rRNA_percentage"].items()
+    },
+}
+with open(snakemake.output.generalstats, "w") as fout:
+    yaml.safe_dump(generalstats, fout, default_flow_style=False)
