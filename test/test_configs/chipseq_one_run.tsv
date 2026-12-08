@@ -1,4 +1,3 @@
-# Samplenames with the same "label" will be considered technical replicates
-samplename	antibody	biological_material	replicate	label	orig_filename
-input_1	input	wingdisc-1	1	input-wingdisc-1	data/example_data/chipseq_input1.fq.gz
-ip_1	gaf	wingdisc-1	1	gaf-wingdisc-1	data/example_data/chipseq_ip1.fq.gz
+samplename	antibody	biological_material	replicate	label	layout	orig_filename
+input_1	input	wing	1	input-wing-1	SE	data/example_data/chipseq_input1.fq.gz
+ubx_wing_1	Ubx	wing	1	Ubx-wing-1	SE	data/example_data/chipseq_ip1.fq.gz

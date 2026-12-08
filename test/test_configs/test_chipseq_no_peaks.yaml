@@ -1,27 +1,14 @@
-#sampletable: 'config/sampletable.tsv'
-organism: 'dmel'
-references_dir: 'references_data'
-peaks_dir: 'data/chipseq_peaks'
+sampletable: '../../test/test_configs/chipseq_one_run.tsv'
+
+genome:
+  url: 'file://data/example_data/dm6.small.fa'
+  postprocess: 'lib.utils.gzipped'
+
+annotation:
+  url: 'file://data/example_data/dm6.small.gtf'
+  postprocess: 'lib.utils.gzipped'
 
 chipseq:
-  peak_calling:
-
-
-fastq_screen:
-  - label: rRNA
-    organism: dmel
-    tag: test
-  - label: Fly
-    organism: dmel
-    tag: test
-
-aligner:
-  index: 'bowtie2'
-  tag: 'test'
-
+  peak_calling: []
 
 merged_bigwigs: {}
-
-include_references:
-  - '../../include/reference_configs/test.yaml'
-  - '../../include/reference_configs/Drosophila_melanogaster.yaml'

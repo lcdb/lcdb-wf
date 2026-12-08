@@ -1,36 +1,21 @@
-#sampletable: 'config/sampletable.tsv'
-organism: 'dmel'
-references_dir: 'references_data'
-peaks_dir: 'data/chipseq_peaks'
+sampletable: '../../test/test_configs/chipseq_one_run.tsv'
+
+genome:
+  url: 'file://data/example_data/dm6.small.fa'
+  postprocess: 'lib.utils.gzipped'
+
+annotation:
+  url: 'file://data/example_data/dm6.small.gtf'
+  postprocess: 'lib.utils.gzipped'
 
 chipseq:
   peak_calling:
-
-    - label: gaf-wingdisc-1
+    - label: Ubx-wing-1
       algorithm: macs
       ip:
-        - gaf-wingdisc-1
+        - Ubx-wing-1
       control:
-        - input-wingdisc-1
-      effective_genome_count: 7e7
-      extra: '--nomodel --extsize 147'
-
-
-fastq_screen:
-  - label: rRNA
-    organism: dmel
-    tag: test
-  - label: Fly
-    organism: dmel
-    tag: test
-
-aligner:
-  index: 'bowtie2'
-  tag: 'test'
-
+        - input-wing-1
+      extra: '--format BAM --gsize dm --nomodel --extsize 147'
 
 merged_bigwigs: {}
-
-include_references:
-  - '../../include/reference_configs/test.yaml'
-  - '../../include/reference_configs/Drosophila_melanogaster.yaml'

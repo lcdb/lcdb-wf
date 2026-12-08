@@ -1,6 +1,6 @@
 organism: Drosophila melanogaster
 
-sampletable: 'config/sampletable.tsv'
+sampletable: '../../test/test_configs/test_rnaseq_sampletable.tsv'
 
 # See https://rnabio.org/module-09-appendix/0009/12/01/StrandSettings for more info.
 stranded: 'fr-firststrand'     # for dUTP libraries
@@ -8,9 +8,9 @@ stranded: 'fr-firststrand'     # for dUTP libraries
 #         'unstranded'         # for libraries without strand specificity
 
 genome:
-  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa"
+  url: "file://data/example_data/dm6.small.fa"
   postprocess: 'lib.utils.gzipped'
 
 annotation:
-  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/annotation/dm6.small.gtf"
+  url: "file://data/example_data/dm6.small.gtf"
   postprocess: 'lib.utils.gzipped'
