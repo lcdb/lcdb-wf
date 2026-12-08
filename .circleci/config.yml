@@ -142,6 +142,7 @@ variables:
 
         mkdir $DEPLOY/ci
         mkdir $DEPLOY/test
+        cp -r $ORIG/test/test_configs $DEPLOY/test/test_configs
         cp $ORIG/ci/get-data.py $DEPLOY/ci/get-data.py
 
         # the ./run_test.sh scripts run this
@@ -161,7 +162,7 @@ variables:
         conda activate $LCDBWF_ENV
 
         # run unit tests and doctests for the modules in lib
-        pytest --doctest-modules lib
+        pytest --doctest-modules lib ci/test_get_data.py
 
         # Ensure that the chunks in rnaseq.Rmd have matching documentation
         # (cd ci && ./ensure_docs.py)
@@ -195,6 +196,11 @@ variables:
           source /opt/miniforge/etc/profile.d/conda.sh
           conda activate $LCDBWF_ENV
           cd $DEPLOY/workflows/chipseq
+
+          # Check paired-end input paths and peak-calling configuration too.
+          ./run_test.sh -n \
+            --configfile ../../test/test_configs/test_chipseq_pe.yaml
+
           ./run_test.sh --use-conda -j2 -k -p \
             --configfile $ORIG/test/test_configs/test_chipseq_regression.yaml \
             --config sampletable=$ORIG/test/test_configs/chipseq_one_run.tsv \
@@ -244,7 +250,7 @@ variables:
 
           # bundle up the entire directory to be used as an artifact
           tar -zcf /tmp/downstream.tar.gz downstream-test/
-          cp data/rnaseq_aggregation/multiqc.html /tmp/rnaseq.html
+          cp data/rnaseq_aggregation/multiqc.html /tmp/multiqc.html
 
   # --------------------------------------------------------------------------
   # Various tests on RNA-seq workflow that don't warrant the overhead of a new

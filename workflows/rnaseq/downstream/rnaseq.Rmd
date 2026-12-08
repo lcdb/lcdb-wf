@@ -225,12 +225,12 @@ there are more tabs for the various output.
 #
 # Example 1:
 #  - demonstrates creating and manipulating coefficients
-control <- lcdbwf:::dds_coefs('main', group=='control')
-treatment <- lcdbwf:::dds_coefs('main', group=='treatment')
+wing <- lcdbwf:::dds_coefs('main', group=='wing')
+haltere <- lcdbwf:::dds_coefs('main', group=='haltere')
 contr_01_main <- lcdbwf:::make_results(
   dds_name='main',
   label='LFC>0',
-  contrast=treatment - control,
+  contrast=haltere - wing,
   type='ashr'
 )
 ```
@@ -240,7 +240,7 @@ contr_01_main <- lcdbwf:::make_results(
 #  - demonstrates using a log2FoldChange threshold
 contr_02_lfc1 <- lcdbwf:::make_results(
   dds_name="no_rep4",
-  contrast=c("group", "treatment", "control"),
+  contrast=c("group", "haltere", "wing"),
   lfcThreshold=1,
   type="ashr",
   label="No rep 4 and using log2FoldChange of >1"
@@ -253,7 +253,7 @@ contr_02_lfc1 <- lcdbwf:::make_results(
 #   - demonstrates how to use salmon
 contr_03a_salmon <- lcdbwf:::make_results(
   dds_name="salmon",
-  contrast=c("group", "treatment", "control"),
+  contrast=c("group", "haltere", "wing"),
   type="normal",
   label="Using Salmon"
 )

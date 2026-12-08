@@ -1,0 +1,57 @@
+sampletable: '../../test/test_configs/test_chipseq_pe_sampletable.tsv'
+
+genome:
+  url: 'file://data/example_data/dm6.small.fa'
+  postprocess: 'lib.utils.gzipped'
+
+annotation:
+  url: 'file://data/example_data/dm6.small.gtf'
+  postprocess: 'lib.utils.gzipped'
+
+chipseq:
+  peak_calling:
+    # Each biological replicate keeps its own merged BAM. Pooling happens only
+    # at peak calling, not by relabeling independent libraries as technical lanes.
+    - label: Ubx-wing-1
+      algorithm: macs
+      ip:
+        - Ubx-wing-1
+      control:
+        - input-wing-1
+      # The MACS wrapper forwards extra verbatim to macs3 callpeak. BAMPE uses
+      # observed paired fragments rather than SE model/extension parameters.
+      extra: '--format BAMPE --gsize dm'
+
+    - label: Ubx-haltere-1
+      algorithm: macs
+      ip:
+        - Ubx-haltere-1
+      control:
+        - input-haltere-1
+      extra: '--format BAMPE --gsize dm'
+
+    - label: Ubx-wing-pooled
+      algorithm: macs
+      ip:
+        - Ubx-wing-1
+        - Ubx-wing-2
+        - Ubx-wing-3
+      control:
+        - input-wing-1
+        - input-wing-2
+        - input-wing-3
+      extra: '--format BAMPE --gsize dm'
+
+    - label: Ubx-haltere-pooled
+      algorithm: macs
+      ip:
+        - Ubx-haltere-1
+        - Ubx-haltere-2
+        - Ubx-haltere-3
+      control:
+        - input-haltere-1
+        - input-haltere-2
+        - input-haltere-3
+      extra: '--format BAMPE --gsize dm'
+
+merged_bigwigs: {}

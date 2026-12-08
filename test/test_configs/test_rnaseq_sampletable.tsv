@@ -1,0 +1,7 @@
+samplename	group	layout	orig_filename
+sample1	wing	SE	data/example_data/rnaseq_sample1.fq.gz
+sample2	wing	SE	data/example_data/rnaseq_sample2.fq.gz
+sample3	wing	SE	data/example_data/rnaseq_sample3.fq.gz
+sample4	haltere	SE	data/example_data/rnaseq_sample4.fq.gz
+sample5	haltere	SE	data/example_data/rnaseq_sample5.fq.gz
+sample6	haltere	SE	data/example_data/rnaseq_sample6.fq.gz
