@@ -1,10 +1,12 @@
 # Helper function to make minimal default design data
 make_design_data <- function() {
   lst <- list(
-  # Create the sample table
-  sampletable = read.table("../../../../workflows/rnaseq/config/sampletable.tsv",
-                           sep="\t",
-                           header=TRUE),
+  # Match the bundled four-sample featurecounts.txt fixture, independently of
+  # the current workflow example data and its biological groups.
+  sampletable = data.frame(
+    samplename=paste0('sample', 1:4),
+    group=c('control', 'control', 'treatment', 'treatment')
+  ),
   design = ~ group
   ) # lst
   lst$sampletable$group <- as.factor(lst$sampletable$group)
