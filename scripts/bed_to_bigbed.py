@@ -10,15 +10,18 @@ from lib import chipseq
 # Based on the filename, identify the algorithm;
 # Based on the contents, identify the format.
 algorithm = os.path.basename(os.path.dirname(snakemake.input.bed))
-kind = chipseq.detect_peak_format(snakemake.input.bed)
-
-# bedToBigBed doesn't handle zero-size files
+# bedToBigBed doesn't handle zero-size files. Check before detecting the
+# format, and stop before attempting to parse or convert an empty BED.
 if os.stat(snakemake.input.bed).st_size == 0:
-    shell("touch {output}")
+    with open(snakemake.output[0], 'w'):
+        pass
+    sys.exit(0)
+
+kind = chipseq.detect_peak_format(snakemake.input.bed)
 
 # Note that autoSql filenames are relative to the workdir of the snakefile
 # calling this script.
-elif kind == 'narrowPeak':
+if kind == 'narrowPeak':
     _as = '../../include/autosql/bigNarrowPeak.as'
     _type = 'bed6+4'
     names=[
@@ -43,7 +46,7 @@ elif kind == 'epic2NoInput':
         'chrom', 'chromStart', 'chromEnd', 'ChIPCount', 'score',
         'strand']
 else:
-    raise ValueError("Unhandled format for {0}".format(input.bed))
+    raise ValueError("Unhandled format for {0}".format(snakemake.input.bed))
 
 df = pd.read_table(snakemake.input.bed, index_col=False, names=names)
 df['score'] = df['score'] - df['score'].min()
