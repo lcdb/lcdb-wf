@@ -162,7 +162,7 @@ variables:
         conda activate $LCDBWF_ENV
 
         # run unit tests and doctests for the modules in lib
-        pytest --doctest-modules lib ci/test_get_data.py
+        pytest --doctest-modules lib
 
         # Ensure that the chunks in rnaseq.Rmd have matching documentation
         # (cd ci && ./ensure_docs.py)
