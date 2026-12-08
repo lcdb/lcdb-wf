@@ -70,7 +70,9 @@ The primary output of the Snakefile consists of the following:
   data/rnaseq_aggregation/featurecounts.txt
   data/rnaseq_aggregation/featurecounts.txt.summary
 
-- MultiQC output:
+- MultiQC output, with rRNA percentage in General Statistics and a separate
+  rRNA content table. Picard's unused rRNA metric is hidden from General
+  Statistics.
 
 .. code-block:: text
 
@@ -133,6 +135,13 @@ The primary output of the Snakefile consists of the following:
 .. code-block:: text
 
   data/chipseq_aggregation/multiqc.html
+
+For paired-end samples, MultiQC includes separate FastQC sections and General
+Statistics columns for raw and trimmed R1 and R2 reads. Single-end samples include
+only R1. The aligned FastQC section reports the Bowtie2 BAM before unique-read
+filtering and duplicate removal. Paired-end insert-size metrics are collected
+from the merged, deduplicated BAM for each merged label and stored alongside it
+under ``data/chipseq_merged/``.
 
 
 Multiple workflows

@@ -228,8 +228,9 @@ rule bowtie2:
         index=f"{REFERENCES}/bowtie2/genome.1.bt2",
     output:
         bam=temporary("data/chipseq_samples/{sample}/{sample}.cutadapt.bam"),
-    log:
-        "data/chipseq_samples/{sample}/{sample}.cutadapt.bam.log",
+        # Add the log to the DAG so MultiQC can depend on it, and let the bam
+        # get cleaned up as a temp file.
+        log="data/chipseq_samples/{sample}/{sample}.cutadapt.bam.log",
     threads: 16
     resources:
         mem="32g",
@@ -247,7 +248,7 @@ rule bowtie2:
             "--threads {threads} "
             "--no-unal "
             "-S {output.bam}.sam "
-            "> {log} 2>&1 "
+            "> {output.log} 2>&1 "
         )
         shell(
             "samtools view -Sb {output.bam}.sam "
@@ -363,12 +364,12 @@ if is_paired:
 
     rule collectinsertsizemetrics:
         input:
-            bam="data/chipseq_merged/{sample}/{sample}.cutadapt.unique.nodups.merged.bam",
+            bam="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam",
         output:
-            pdf="data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam.collectinsertsizemetrics.pdf",
-            metrics="data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam.collectinsertsizemetrics.metrics",
+            pdf="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.pdf",
+            metrics="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics",
         log:
-            "data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam.collectinsertsizemetrics.metrics.log",
+            "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics.log",
         threads: 1
         resources:
             mem="32g",
@@ -621,10 +622,20 @@ rule multiqc:
         expand(
             rules.fastqc.output.zip,
             sample=SAMPLES,
-            suffix=["_R1.fastq.gz", "_R1.cutadapt.fastq.gz", ".cutadapt.bam"],
+            suffix=utils.flatten(
+                [
+                    expand(i, n=n)
+                    for i in [
+                        "_R{n}.fastq.gz",
+                        "_R{n}.cutadapt.fastq.gz",
+                        ".cutadapt.bam",
+                    ]
+                ]
+            ),
         ),
         expand(rules.cutadapt.output, sample=SAMPLES),
-        expand(rules.bowtie2.output, sample=SAMPLES),
+        expand(rules.cutadapt.log, sample=SAMPLES),
+        expand(rules.bowtie2.output.log, sample=SAMPLES),
         expand(rules.markduplicates.output, sample=SAMPLES),
         expand(rules.unique.output, sample=SAMPLES),
         expand(rules.samtools_stats.output, sample=SAMPLES),
@@ -632,7 +643,7 @@ rule multiqc:
         expand(rules.samtools_idxstats.output, sample=SAMPLES),
         expand(rules.bigwig.output, label=LABELS),
         expand(rules.merge_techreps.output, label=LABELS),
-        expand(rules.collectinsertsizemetrics.output.metrics, sample=SAMPLES)
+        expand(rules.collectinsertsizemetrics.output.metrics, label=LABELS)
         if is_paired
         else [],
         [v["bigbed"] for v in peaks.values()],

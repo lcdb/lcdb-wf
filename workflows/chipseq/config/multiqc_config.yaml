@@ -63,10 +63,10 @@ module_order:
             - '*_R2.cutadapt.fastq.gz_fastqc.zip'
     - bowtie2
     - fastqc:
-        name: 'FastQC (aligned, unique, nodups)'
+        name: 'FastQC (aligned)'
         target: ''
         path_filters:
-            - '*.cutadapt.unique.nodups.bam_fastqc.zip'
+            - '*.cutadapt.bam_fastqc.zip'
     - deeptools
 
 # This organizes the FastQC general sample table columns so that the different
@@ -74,6 +74,28 @@ module_order:
 # of the different stages on the stats.
 #
 # See http://multiqc.info/docs/#customising-tables
+table_columns_name:
+  FastQC (raw R1):
+    total_sequences: "Seq (raw R1)"
+    percent_duplicates: "Dups (raw R1)"
+    percent_gc: "GC (raw R1)"
+  FastQC (raw R2):
+    total_sequences: "Seq (raw R2)"
+    percent_duplicates: "Dups (raw R2)"
+    percent_gc: "GC (raw R2)"
+  FastQC (trimmed R1):
+    total_sequences: "Seq (trim R1)"
+    percent_duplicates: "Dups (trim R1)"
+    percent_gc: "GC (trim R1)"
+  FastQC (trimmed R2):
+    total_sequences: "Seq (trim R2)"
+    percent_duplicates: "Dups (trim R2)"
+    percent_gc: "GC (trim R2)"
+  FastQC (aligned):
+    total_sequences: "Seq (aligned)"
+    percent_duplicates: "Dups (aligned)"
+    percent_gc: "GC (aligned)"
+
 table_columns_placement:
   FastQC (raw R1):
     total_sequences: 20
@@ -91,7 +113,7 @@ table_columns_placement:
     total_sequences: 23
     percent_duplicates: 33
     percent_gc: 43
-  FastQC (aligned, unique, nodups):
+  FastQC (aligned):
     total_sequences: 24
     percent_duplicates: 34
     percent_gc: 44
