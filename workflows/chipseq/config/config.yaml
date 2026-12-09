@@ -1,8 +1,8 @@
 sampletable: 'config/sampletable.tsv'
 
 genome:
-  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa.gz"
-  postprocess: null
+  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa"
+  postprocess: 'lib.utils.gzipped'
 
 chipseq:
   # The peak_calling section is a list of dicts, each one defining a single
