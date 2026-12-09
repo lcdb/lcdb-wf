@@ -225,23 +225,20 @@ for (label, algorithm), v in pd.items():
         'peaks.bigbed')
 
     _type = chipseq.detect_peak_format(bed_filename)
-    if _type == 'narrowPeak':
-        tracktype = 'bigNarrowPeak'
+    if _type is not None:
+        peaks_view.add_tracks(
+            Track(
+                name=sanitize(algorithm + label, strict=True),
+                short_label='{0} {1}'.format(algorithm, label),
+                long_label='{0} {1}'.format(algorithm, label),
+                tracktype='bigBed',
+                source=bigbed_filename,
+                subgroups=subgroup,
+                color=decide_color(bigbed_filename),
+                visibility='dense')
+        )
     else:
-        tracktype = 'bigBed'
-    tracktype = 'bigBed'
-
-    peaks_view.add_tracks(
-        Track(
-            name=sanitize(algorithm + label, strict=True),
-            short_label='{0} {1}'.format(algorithm, label),
-            long_label='{0} {1}'.format(algorithm, label),
-            tracktype=tracktype,
-            source=bigbed_filename,
-            subgroups=subgroup,
-            color=decide_color(bigbed_filename),
-            visibility='dense')
-    )
+        print('Skipping empty peak track: {0}'.format(bed_filename))
 
     if algorithm == "sicer":
         subgroup['peaks'] = 'no'

@@ -201,13 +201,16 @@ def detect_peak_format(fn):
     """
     Figure out if a BED file is narrowPeak or broadPeak.
 
-    Returns None if undetermined.
+    Returns None for an empty file. Raises ValueError for invalid field counts.
 
     This is useful for figuring out which autoSql file we should use or which
     bigBed 6, 6+4, or 6+3 format to use.
     """
-    line = open(fn).readline().strip()
-    toks = line.split('\t')
+    with open(fn) as handle:
+        line = handle.readline()
+    if not line:
+        return None
+    toks = line.strip().split('\t')
     if len(toks) == 10:
         if 'epic2' in fn:
             return 'epic2Input'
@@ -218,4 +221,7 @@ def detect_peak_format(fn):
     elif len(toks) == 6:
         return 'epic2NoInput'
     else:
-        raise ValueError("Invalid peak format in the number of fields.")
+        raise ValueError(
+            "Invalid peak format in {0}: expected 6, 9, or 10 fields, found {1}."
+            .format(fn, len(toks))
+        )
