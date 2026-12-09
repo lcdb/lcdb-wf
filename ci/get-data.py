@@ -2,6 +2,7 @@
 """Stage CI example data from GitHub or a local lcdb-test-data/data directory."""
 
 import argparse
+import gzip
 import os
 from pathlib import Path
 import shutil
@@ -19,7 +20,7 @@ def file_manifest():
         # RNA-seq references
         (
             "seq/dm6.small.fa",
-            "workflows/rnaseq/data/example_data/dm6.small.fa",
+            "workflows/rnaseq/data/example_data/dm6.small.fa.gz",
         ),
         (
             "annotation/dm6.small.gtf",
@@ -106,7 +107,7 @@ def file_manifest():
         # ChIP-seq references
         (
             "seq/dm6.small.fa",
-            "workflows/chipseq/data/example_data/dm6.small.fa",
+            "workflows/chipseq/data/example_data/dm6.small.fa.gz",
         ),
         (
             "annotation/dm6.small.gtf",
@@ -271,6 +272,18 @@ def file_manifest():
     ]
 
 
+def _gzip_writer(write):
+    """Wrap a path writer to gzip its output before staging it."""
+    def compressed(tmp):
+        with tempfile.TemporaryDirectory(dir=tmp.parent) as directory:
+            raw = Path(directory) / "uncompressed"
+            write(raw)
+            with raw.open("rb") as source, tmp.open("wb") as target:
+                with gzip.GzipFile(filename="", mode="wb", fileobj=target, mtime=0) as out:
+                    shutil.copyfileobj(source, out)
+    return compressed
+
+
 def _replace_atomically(target, write):
     """Call write(tmp_path) on a temp file beside target, then move it into place.
 
@@ -308,15 +321,19 @@ def stage_data(dest, source=None, verbose=False):
         target.parent.mkdir(parents=True, exist_ok=True)
         if src in staged:
             _replace_atomically(target, lambda tmp: shutil.copyfile(staged[src], tmp))
-        elif source is not None:
-            _replace_atomically(target, lambda tmp: shutil.copyfile(source / src, tmp))
         else:
-            def download(tmp):
-                command = ["wget", "--tries=3", "--timeout=60",
-                           "-nv" if verbose else "-q",
-                           "-O", str(tmp), URL.format(BRANCH, src)]
-                subprocess.run(command, check=True)
-            _replace_atomically(target, download)
+            def write(tmp):
+                if source is not None:
+                    shutil.copyfile(source / src, tmp)
+                else:
+                    command = ["wget", "--tries=3", "--timeout=60",
+                               "-nv" if verbose else "-q",
+                               "-O", str(tmp), URL.format(BRANCH, src)]
+                    subprocess.run(command, check=True)
+            # Upstream provides plain FASTA; workflow configs expect gzip.
+            if target.suffix == ".gz" and not src.endswith(".gz"):
+                write = _gzip_writer(write)
+            _replace_atomically(target, write)
         staged[src] = target
         if verbose:
             print(f"Saved {target}")

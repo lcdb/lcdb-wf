@@ -2,8 +2,8 @@ references:
   dmel:
     test:
       genome:
-        url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa"
-        postprocess: 'lib.common.gzipped'
+        url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa.gz"
+        postprocess: null
         indexes:
           - 'bowtie2'
           - 'hisat2'

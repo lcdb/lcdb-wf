@@ -1,8 +1,8 @@
 sampletable: '../../test/test_configs/test_chipseq_pe_sampletable.tsv'
 
 genome:
-  url: 'file://data/example_data/dm6.small.fa'
-  postprocess: 'lib.utils.gzipped'
+  url: 'file://data/example_data/dm6.small.fa.gz'
+  postprocess: null
 
 annotation:
   url: 'file://data/example_data/dm6.small.gtf'

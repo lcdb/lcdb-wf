@@ -8,8 +8,8 @@ stranded: 'fr-firststrand'     # for dUTP libraries
 #         'unstranded'         # for libraries without strand specificity
 
 genome:
-  url: "file://data/example_data/dm6.small.fa"
-  postprocess: 'lib.utils.gzipped'
+  url: "file://data/example_data/dm6.small.fa.gz"
+  postprocess: null
 
 annotation:
   url: "file://data/example_data/dm6.small.gtf"

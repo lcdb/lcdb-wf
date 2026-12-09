@@ -1,8 +1,8 @@
 organism: 'Drosophila melanogaster'
 
 genome:
-  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa"
-  postprocess: 'lib.utils.gzipped'
+  url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/seq/dm6.small.fa.gz"
+  postprocess: null
 
 annotation:
   url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/annotation/dm6.small.gtf"
