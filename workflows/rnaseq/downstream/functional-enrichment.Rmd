@@ -16,7 +16,8 @@ knitr::opts_chunk$set(
 )
 ```
 
-```{r}
+
+```{r libraries}
 library(AnnotationHub)
 library(dplyr)
 library(BiocParallel)
@@ -46,7 +47,7 @@ if (config$parallel$parallel){
 }
 ```
 
-```{r load}
+```{r load_results}
 obj <- readRDS('combined-raw.Rds')
 res_list <- obj$res_list
 dds_list <- obj$dds_list
@@ -122,14 +123,14 @@ saveRDS(app_obj, file='combined.Rds', compress=FALSE)
 
 ```
 
-```{r functional_enrichment_plots}
+```{r prepare_plots}
 # Interestingly, it's the *caching* that causes this to hang for a loooong time.
 dotplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, dotplots, config=config, send_names=TRUE)
 emapplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, emapplots, config=config, send_names=TRUE)
 cnetplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, cnetplots, config=config, send_names=TRUE)
 ```
 
-```{r, results='asis'}
+```{r list_databases, results='asis'}
 lcdbwf:::mdcat("There are many different databases that annotate genes into sets.",
       "The following sets are used here:")
 
@@ -138,7 +139,7 @@ knitr::kable(config$functional_enrichment$ontologies %>% as.data.frame %>% t())
 
 # Plots {.tabset}
 
-```{r, results='asis'}
+```{r plots, results='asis'}
 
 for (name in names(res_list)){
   mdcat("## ", name, "{.tabset}")
@@ -170,6 +171,6 @@ for (name in names(res_list)){
 For reproducibility purposes, here is the output of `sessionInfo()` showing the
 versions of all packages used here.
 
-```{r, collapse=FALSE}
+```{r sessioninfo, collapse=FALSE}
 sessionInfo()
 ```
