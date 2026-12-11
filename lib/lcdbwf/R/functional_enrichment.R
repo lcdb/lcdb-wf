@@ -282,7 +282,7 @@ get_kegg_species <- function(config){
     return(kegg_species)
 }
 
-#' All-in-one function to get ontology information
+#' Get information only for the ontologies configured for enrichment
 #'
 #' @param config Config object.
 #'
@@ -291,102 +291,244 @@ get_kegg_species <- function(config){
 #'      data frames
 get_ontology_list <- function(config){
 
-    orgdb <- lcdbwf:::get_orgdb(config)
+    ontologies <- names(config$functional_enrichment$ontologies)
+    go_ontologies <- intersect(ontologies, c("MF", "CC", "BP"))
+    msigdb_ontologies <- setdiff(ontologies, c(go_ontologies, "KEGG", "Reactome"))
     keytype <- config$annotation$keytype
+    ontology_list <- list(term2gene=list(), term2name=list())
 
-    # This is the method used by clusterProfiler internally. See
-    # get_go_term2gene_alt for a different implementation.
-    goterms <- AnnotationDbi::Ontology(GO.db::GOTERM)
-    go2gene <- suppressMessages(
-      AnnotationDbi::mapIds(
-        orgdb, keys=names(goterms), column=keytype, keytype="GOALL",
-        multiVals='list')
-    )
-    goAnno <- stack(go2gene)
-    colnames(goAnno) <- c(keytype, "GOALL")
-    goAnno <- unique(goAnno[!is.na(goAnno[,1]), ])
-    goAnno$ONTOLOGYALL <- goterms[goAnno$GOALL]
-
-    # get GO descriptions
-    go2name <- AnnotationDbi::select(GO.db::GO.db,
-                    keys=keys(GO.db::GO.db, "GOID"),
-                    c("GOID", "TERM"))
-
-    # Split up the dataframe into a list, one per annotation.
-    go2gene <- list(
-        MF=goAnno %>% dplyr::filter(ONTOLOGYALL=="MF") %>% dplyr::select(GOALL, !!keytype),
-        CC=goAnno %>% dplyr::filter(ONTOLOGYALL=="CC") %>% dplyr::select(GOALL, !!keytype),
-        BP=goAnno %>% dplyr::filter(ONTOLOGYALL=="BP") %>% dplyr::select(GOALL, !!keytype)
-    )
-
-    # We need to assign each key to its respective term2name dataframe (or NULL if
-    # none)
-    ontology_list <- list(term2gene=go2gene,
-                          term2name=lapply(go2gene,
-                            function(x) go2name %>% dplyr::filter(GOID %in% x$GOALL)))
-
-
-    # download KEGG information
-    kegg_species <- lcdbwf:::get_kegg_species(config)
-
-    # NOTE: KEGG API changes breaks clusterProfiler enrichKEGG
-    #       and download_KEGG functions pre v4.7.2. Using
-    #       internal patched versions in its place here.
-    #       Can switch back to clusterProfiler version later
-    #       if needed, so leaving the alternate command here.
-    #
-    #kegg_list <- clusterProfiler::download_KEGG(kegg_species,
-    #                            keyType='kegg')
-    kegg_list <- get_KEGG_info(kegg_species)
-
-    term2gene <- kegg_list[['term2gene']]
-    term2name <- kegg_list[['term2name']]
-
-    # get pathway to gene ID mapping
-    term2id <- NULL
-    while(is.null(term2id)){
-      term2id <- tryCatch(
-        suppressMessages(
-          AnnotationDbi::mapIds(
-              orgdb, keys=term2gene[,2],
-              column=keytype, keytype="ENTREZID",
-              multiVals='first')
-        ),
-        error = function(e){ NULL }
-      )
-
-      # if null, convert IDs to 'ncbi-geneid' ('ENTREZID') first
-      if(is.null(term2id)){
-        idconv <- download_KEGG_db('ncbi-geneid', kegg_species,
-                                   'conv')
-        idconv[, 1] <- gsub('.+\\:', '', idconv[,1])
-        idconv[, 2] <- gsub('.+\\:', '', idconv[,2])
-        rownames(idconv) <- idconv[,1]
-
-        term2gene[, 2] <- idconv[term2gene[,2], 2]
-      }
+    # MSigDB-only analyses do not need an OrgDb. Reactome already uses Entrez IDs.
+    if (length(go_ontologies) > 0 || "KEGG" %in% ontologies ||
+        ("Reactome" %in% ontologies && keytype != "ENTREZID")){
+      orgdb <- lcdbwf:::get_orgdb(config)
     }
 
-    term2gene[,2] <- term2id[term2gene[,2]]
-    colnames(term2gene) <- c('KEGG', keytype)
-    colnames(term2name) <- c('KEGG', 'Description')
+    if (length(go_ontologies) > 0){
+      # This is the method used by clusterProfiler internally. See
+      # get_go_term2gene_alt for a different implementation.
 
-    # add kegg info to ontology_list
-    ontology_list$term2gene[['KEGG']] <- term2gene
-    ontology_list$term2name[['KEGG']] <- term2name
+      goterms <- AnnotationDbi::Ontology(GO.db::GOTERM)
+      #  GO:0000001  GO:0000002  GO:0000003  GO:0000006  GO:0000007  GO:0000009
+      #        "BP"        "BP"        "BP"        "MF"        "MF"        "MF"
+      #  GO:0000010  GO:0000011  GO:0000012  GO:0000014  GO:0000015  GO:0000016
+      #        "MF"        "BP"        "BP"        "MF"        "CC"        "MF"
 
-    # Get all of MSigDB, although we may only use subsets of it.
-    # This can take up a lot of memory on CI/CD, so we only do this if not doing
-    # a test.
-    if (!config$toggle$test){
+      goterms <- goterms[goterms %in% go_ontologies]
+      go2gene <- suppressMessages(
+        AnnotationDbi::mapIds(
+          orgdb, keys=names(goterms), column=keytype, keytype="GOALL",
+          multiVals='list')
+      )
+      # $`GO:0000001`
+      # [1] "FBgn0029891" "FBgn0004406" "FBgn0033690" "FBgn0261618"
+      #
+      # $`GO:0000002`
+      #  [1] "FBgn0003116" "FBgn0263987" "FBgn0031359" "FBgn0032154" "FBgn0032154"
+      #  [6] "FBgn0032154" "FBgn0004406" "FBgn0004406" "FBgn0040268" "FBgn0023171"
+      # [11] "FBgn0286075" "FBgn0010438" "FBgn0010438" "FBgn0010438" "FBgn0039930"
+      # [16] "FBgn0261618" "FBgn0004407" "FBgn0004407"
+
+      goAnno <- stack(go2gene)
+      #        values        ind
+      # 1 FBgn0029891 GO:0000001
+      # 2 FBgn0004406 GO:0000001
+      # 3 FBgn0033690 GO:0000001
+      # 4 FBgn0261618 GO:0000001
+      # 5 FBgn0003116 GO:0000002
+      # 6 FBgn0263987 GO:0000002
+
+      colnames(goAnno) <- c(keytype, "GOALL")
+      goAnno <- unique(goAnno[!is.na(goAnno[,1]), ])
+      goAnno$ONTOLOGYALL <- goterms[goAnno$GOALL]
+
+      # get GO descriptions
+      go2name <- AnnotationDbi::select(GO.db::GO.db,
+                      keys=keys(GO.db::GO.db, "GOID"),
+                      c("GOID", "TERM"))
+
+      # Split up the dataframe into a list, one per annotation.
+      go2gene <- lapply(go_ontologies, function(ontology) {
+        goAnno %>% dplyr::filter(ONTOLOGYALL==ontology) %>% dplyr::select(GOALL, !!keytype)
+      })
+      names(go2gene) <- go_ontologies
+      # List of 3
+      #  $ BP:'data.frame':	496387 obs. of  2 variables:
+      #   ..$ GOALL  : Factor w/ 43558 levels "GO:0000001","GO:0000002",..: 1 1 1 1 2 2 2 2 2 2 ...
+      #   ..$ ENSEMBL: chr [1:496387] "FBgn0029891" "FBgn0004406" "FBgn0033690" "FBgn0261618" ...
+      #  $ CC:'data.frame':	129043 obs. of  2 variables:
+      #   ..$ GOALL  : Factor w/ 43558 levels "GO:0000001","GO:0000002",..: 11 74 74 74 74 74 75 75 75 76 ...
+      #   ..$ ENSEMBL: chr [1:129043] "FBgn0000579" "FBgn0004832" "FBgn0002707" "FBgn0028434" ...
+      #  $ MF:'data.frame':	110434 obs. of  2 variables:
+      #   ..$ GOALL  : Factor w/ 43558 levels "GO:0000001","GO:0000002",..: 6 6 7 7 10 10 10 10 10 10 ...
+      #   ..$ ENSEMBL: chr [1:110434] "FBgn0037743" "FBgn0265174" "FBgn0037044" "FBgn0051005" ...
+
+      # Subset each ontology used as a key in term2name to just the terms in
+      # that ontology
+      ontology_list <- list(term2gene=go2gene,
+                            term2name=lapply(go2gene,
+                              function(x) go2name %>% dplyr::filter(GOID %in% x$GOALL)))
+      # List of 2
+      #  $ term2gene:List of 3
+      #   ..$ BP:'data.frame':  496387 obs. of  2 variables:
+      #   .. ..$ GOALL  : Factor w/ 43558 levels "GO:0000001","GO:0000002",..: 1 1 1 1 2
+      #  2 2 2 2 2 ...
+      #   .. ..$ ENSEMBL: chr [1:496387] "FBgn0029891" "FBgn0004406" "FBgn0033690" "FBgn
+      # 0261618" ...
+      #
+      # ...[snip]
+      #
+      #  $ term2name:List of 3
+      #   ..$ BP:'data.frame':  7902 obs. of  2 variables:
+      #   .. ..$ GOID: chr [1:7902] "GO:0000001" "GO:0000002" "GO:0000003" "GO:0000012"
+      # ...
+      #   .. ..$ TERM: chr [1:7902] "mitochondrion inheritance" "mitochondrial genome ma
+      # intenance" "reproduction" "single strand break repair" ...
+      #   ..$ CC:'data.frame':  1328 obs. of  2 variables:
+      #   .. ..$ GOID: chr [1:1328] "GO:0000015" "GO:0000109" "GO:0000110" "GO:0000111"
+      # ...
+
+    }
+
+    if ("KEGG" %in% ontologies){
+      # download KEGG information
+      kegg_species <- lcdbwf:::get_kegg_species(config)
+
+      # NOTE: KEGG API changes breaks clusterProfiler enrichKEGG
+      #       and download_KEGG functions pre v4.7.2. Using
+      #       internal patched versions in its place here.
+      #       Can switch back to clusterProfiler version later
+      #       if needed, so leaving the alternate command here.
+      #
+      #kegg_list <- clusterProfiler::download_KEGG(kegg_species,
+      #                            keyType='kegg')
+      kegg_list <- get_KEGG_info(kegg_species)
+      # List of 2
+      #  $ term2gene:'data.frame':      8737 obs. of  2 variables:
+      #   ..$ from: chr [1:8737] "dme00010" "dme00010" "dme00010" "dme00010" ...
+      #   ..$ to  : chr [1:8737] "Dmel_CG10160" "Dmel_CG10202" "Dmel_CG10467" "Dmel_CG10
+      # 924" ...
+      #  $ term2name:'data.frame':      162 obs. of  2 variables:
+      #   ..$ from: chr [1:162] "dme01100" "dme01200" "dme01210" "dme01212" ...
+      #   ..$ to  : chr [1:162] "Metabolic pathways - Drosophila melanogaster (fruit fly
+      # )" "Carbon metabolism - Drosophila melanogaster (fruit fly)" "2-Oxocarboxylic ac
+      # id metabolism - Drosophila melanogaster (fruit fly)" "Fatty acid metabolism - Dr
+      # osophila melanogaster (fruit fly)" ...
+
+
+      term2gene <- kegg_list[['term2gene']]
+      term2name <- kegg_list[['term2name']]
+
+      # get pathway to gene ID mapping
+      term2id <- NULL
+      while(is.null(term2id)){
+        term2id <- tryCatch(
+          suppressMessages(
+            AnnotationDbi::mapIds(
+                orgdb, keys=term2gene[,2],
+                column=keytype, keytype="ENTREZID",
+                multiVals='first')
+          ),
+          error = function(e){ NULL }
+        )
+        #        45880         36649         38697         37130         32345
+        #"FBgn0001258" "FBgn0033969" "FBgn0035679" "FBgn0034356" "FBgn0030525"
+
+        # if null, convert IDs to 'ncbi-geneid' ('ENTREZID') first
+        if(is.null(term2id)){
+          idconv <- download_KEGG_db('ncbi-geneid', kegg_species,
+                                     'conv')
+          idconv[, 1] <- gsub('.+\\:', '', idconv[,1])
+          idconv[, 2] <- gsub('.+\\:', '', idconv[,2])
+          rownames(idconv) <- idconv[,1]
+
+          term2gene[, 2] <- idconv[term2gene[,2], 2]
+        }
+      }
+
+      term2gene[,2] <- term2id[term2gene[,2]]
+      colnames(term2gene) <- c('KEGG', keytype)
+      colnames(term2name) <- c('KEGG', 'Description')
+
+      # So we've gone from kegg_list[['term2gene']]
+      #       from           to
+      # 1 dme00010 Dmel_CG10160
+      # 2 dme00010 Dmel_CG10202
+      # 3 dme00010 Dmel_CG10467
+
+      # to term2gene
+      #       KEGG     ENSEMBL
+      # 1 dme00010 FBgn0001258
+      # 2 dme00010 FBgn0033969
+      # 3 dme00010 FBgn0035679
+
+      # add kegg info to ontology_list
+      ontology_list$term2gene[['KEGG']] <- term2gene
+      ontology_list$term2name[['KEGG']] <- term2name
+
+    }
+
+    if ("Reactome" %in% ontologies){
+      # Reactome, from reactome.db which contains all species. Pathway names look
+      # like "Homo sapiens: Apoptosis", so use that prefix to filter by species.
+      prefix <- paste0(config$annotation$genus_species, ': ')
+      term2name <- AnnotationDbi::toTable(reactome.db::reactomePATHID2NAME)
+      colnames(term2name) <- c('Reactome', 'Description')
+      term2name <- term2name[startsWith(term2name$Description, prefix), ]
+      term2name$Description <- sub(prefix, '', term2name$Description, fixed=TRUE)
+      #           Reactome                                                     Description
+      # 7316 R-DME-1971475 A tetrasaccharide linker sequence is required for GAG synthesis
+      # 7317 R-DME-1369062                           ABC transporters in lipid homeostasis
+      # 7318  R-DME-382556                          ABC-family proteins mediated transport
+      # 7319  R-DME-418592                       ADP signalling through P2Y purinoceptor 1
+      # 7320  R-DME-198323                       AKT phosphorylates targets in the cytosol
+      # 7321  R-DME-198693                       AKT phosphorylates targets in the nucleus
+
+      # reactome.db uses Entrez IDs; convert to keytype if needed
+      term2gene <- AnnotationDbi::toTable(reactome.db::reactomePATHID2EXTID)
+      colnames(term2gene) <- c('Reactome', 'ENTREZID')
+      term2gene <- term2gene[term2gene$Reactome %in% term2name$Reactome, ]
+      #            Reactome ENTREZID
+      # 44145  R-DME-168249 10178796
+      # 44146  R-DME-168256 10178796
+      # 44147 R-DME-6798695 10178796
+      # 64100  R-DME-109581   117294
+
+
+      # Convert to the needed key, like Ensembl
+      if (keytype != 'ENTREZID'){
+        id_map <- suppressMessages(
+          AnnotationDbi::select(orgdb, keys=unique(term2gene$ENTREZID),
+                                keytype='ENTREZID', columns=keytype))
+        term2gene <- merge(term2gene, id_map, by='ENTREZID')
+      }
+      term2gene <- unique(na.omit(term2gene[, c('Reactome', keytype)]))
+      #        Reactome     ENSEMBL
+      # 1  R-DME-168249 FBgn0261848
+      # 2  R-DME-168256 FBgn0261848
+      # 3 R-DME-6798695 FBgn0261848
+      # 4  R-DME-109581 FBgn0278608
+
+      ontology_list$term2gene[['Reactome']] <- term2gene
+      ontology_list$term2name[['Reactome']] <- term2name
+
+    }
+
+    # Download MSigDB only when one of its collections is requested.
+    # Keep the existing test-mode behavior of skipping MSigDB.
+    if (length(msigdb_ontologies) > 0 && !isTRUE(config$toggle$test)){
       msigdb_df <- get_msigdb_df(config)
+      collection_keys <- sub("_$", "", paste(msigdb_df$gs_cat, msigdb_df$gs_subcat, sep="_"))
+      msigdb_df <- msigdb_df[collection_keys %in% msigdb_ontologies, , drop=FALSE]
       msigdb_term2gene_list <- get_msigdb_term2gene_list(msigdb_df)
+      missing <- setdiff(msigdb_ontologies, names(msigdb_term2gene_list))
+      if (length(missing) > 0){
+        stop("Unknown MSigDB ontologies: ", paste(missing, collapse=", "))
+      }
+      msigdb_term2gene_list <- msigdb_term2gene_list[msigdb_ontologies]
       ontology_list$term2gene <- c(ontology_list$term2gene,
                                    msigdb_term2gene_list)
 
-      # MSigDB term names are very long and don't convey
-      # that much more information than the names. So,
-      # setting that to NULL here
+      # MSigDB term names are already descriptive; preserve NULL TERM2NAME.
       ontology_list$term2name <- c(ontology_list$term2name,
                                    lapply(msigdb_term2gene_list,
                                           function(x) NULL))
