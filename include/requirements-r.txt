@@ -9,6 +9,7 @@ bioconductor-genomicfeatures
 bioconductor-genetonic
 bioconductor-go.db
 bioconductor-ihw
+bioconductor-reactome.db
 bioconductor-rhdf5
 bioconductor-sva
 bioconductor-tximport
