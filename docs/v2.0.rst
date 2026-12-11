@@ -11,12 +11,14 @@ addressed here. The docs have been completely rewritten.
 Reference handling
 ------------------
 
-- The separate ``workflows/references/`` workflow has been completely removed.
-  Reference generation rules are now integrated directly into the respective
-  RNA-seq and ChIP-seq workflows. See :ref:`decisions-references` for detailed
-  reasoning.
+The reference configs have been **dramatically** simplified. This was a large
+source of complaints. See :ref:`decisions-references` for detailed reasoning
+behind the changes.
 
-- The reference configs have been **dramatically** simplified.
+- The separate ``workflows/references/`` workflow has been completely removed.
+
+- Reference generation rules are now integrated directly into the respective
+  RNA-seq and ChIP-seq workflows.
 
 - Using prepared reference configs is now more obvious and can use standard
   Snakemake commandline args (``--configfile``, ``--config``) to modify at run
@@ -24,13 +26,37 @@ Reference handling
 
 - The prepared reference configs have been updated to the latest assemblies.
 
+- Reference config templates now live in ``include/reference_config_templates/``,
+  organized by organism and assembly.
+
+- Replaced the nested organism/tag/index configuration with a much simplier
+  top-level ``genome`` and ``annotation`` entries specifying URLs and optional
+  postprocessing.
+
+- References now default to a local ``references/`` directory, configurable with
+  the ``references`` key rather than ``references_dir`` or ``REFERENCES_DIR``.
+
+- Reference URLs and postprocessing are tracked in ``params:``, so changing the
+  config now properly triggers reference regeneration.
+
+- Reference FASTA, GTF, transcriptome FASTA, and annotation mapping TSV files
+  are compressed where possible. Uncompressed copies are kept for tools that
+  need them, rather than marked temporary and repeatedly regenerated.
+
+- Added postprocessing helpers to include/exclude chromosomes from FASTA and GTF
+  files using regular expressions.
+
+- Annotation mapping tables can now include/exclude feature types and attributes
+  via ``annotation: mappings:`` in the config.
+
 Infrastructure
 --------------
 
-- Simplified the test framework (see :ref:`decision log: test framework <decisions-testframework>`)
+- Simplified the test framework (see :ref:`decision log: test framework
+  <decisions-testframework>`)
 
-- The custom wrappers system (``wrappers/`` directory) has been removed.
-  Peak callers and other tools are now implemented as straightforward scripts in the
+- The custom wrappers system (``wrappers/`` directory) has been removed. Peak
+  callers and other tools are now implemented as straightforward scripts in the
   :file:`scripts` directory.
 
 - Cleanup of :file:`lib/utils.py`, removing unused functions.
@@ -41,9 +67,19 @@ Infrastructure
 
 - Default to conda rather than mamba as package manager frontend
 
-- Complete rewrite of documentation.
+- Deployment supports installing additional packages with ``--additional-main``
+  and ``--additional-r``, for example Snakemake executor plugins needed by cluster
+  profiles. ``LCDBWF_ADDITIONAL_MAIN`` can supply the main-environment package.
 
-- New ``decisions.rst`` documenting architectural decisions and rationale
+- The Slurm wrapper writes timestamped logs rather than overwriting
+  ``Snakefile.log``, and no longer hard-codes job limits or retries.
+
+- The Slurm wrapper accepts ``LCDBWF_SNAKEMAKE_PROFILE`` (with backwards
+  compatibility for ``LCDBWF_SNAKEMAKE_PROFILE_V8``), and supports an executable
+  ``LCDBWF_SNAKEMAKE_HOOK`` to run on exit.
+
+- Complete rewrite of documentation, including a new ``decisions.rst``
+  documenting architectural decisions and rationale
 
 Snakefiles
 ----------
@@ -62,16 +98,33 @@ Snakefiles
 
 - A principled approach to ``params:`` was used (see :ref:`decision log for params <decisions-params>`).
 
+- Tool arguments are now generally edited directly in the Snakefiles, rather
+  than exposed through config entries.
+
+- Removed FastQ Screen rules
+
+- Removed configurable bigWig merging rules from both workflows. ChIP-seq still
+  creates bigWigs from merged technical replicate BAMs.
+
+- Sampletables can be TSV or CSV, including SRA metadata tables; the format is
+  detected from the filename extension.
+
 Workflow removals
 -----------------
 
 - Removed colocalization workflow due to limited usage and maintenance burden.
+
+- Removed references workflow (see above)
+
+- Removed the separate external-data workflow.
 
 
 RNA-seq workflow
 ----------------
 
 - Removed kallisto (but kept salmon)
+
+- Removed HISAT2; STAR is now the supported genome aligner.
 
 - Removed STAR two-pass mode (it added complexity and was rarely used in practice)
 
@@ -84,19 +137,55 @@ RNA-seq workflow
   required columns in sampletables, reference configuration validation, SRA Layout
   column verification, and warnings about common misconfigurations
 
-- Removed separate libsizes table in MultiQC (redundant with General Stats table)
+- Removed separate libsizes table in MultiQC (this was redundant with General
+  Stats table)
 
-- Use config's organism key to automatically handle rRNA FASTA, rather than manually configuring
+- Use config's organism key to automatically handle rRNA FASTA, rather than
+  manually configuring (which simplifies the reference config even more)
 
-- Paired-end BAMs are temporarily name-sorted before featureCounts, dramatically improving performance
+- Paired-end BAMs are temporarily name-sorted before featureCounts, in their
+  own (parallelized) rule, dramatically improving performance
 
-- Paired-end FastQC results are run and properly reported in separate sections in MultiQC
+- Fixed featureCounts results being missed by MultiQC.
 
+- rRNA percentages are now included in MultiQC's General Statistics table, in
+  addition to the separate rRNA content section.
+
+- Removed the rule for rendering downstream R Markdown from Snakemake; downstream
+  analysis is run separately.
+
+- Paired-end FastQC results are run and properly reported in separate sections
+  in MultiQC
+
+Downstream RNA-seq analysis
+--------------------------
+
+- Added Reactome pathway enrichment, using ``reactome.db`` and filtering pathways
+  by the configured organism.
+
+- GO Cellular Component, GO Molecular Function, KEGG, and Reactome are now enabled
+  by default, in addition to GO Biological Process.
+
+- Only prepare databases for the configured ontologies, rather than always
+  preparing GO, KEGG, and MSigDB.
+
+- Ontology preparation and background gene preparation are cached separately, so
+  changes to results don't require rebuilding the ontology information.
+
+- Functional enrichment reports now explicitly indicate when an ontology has no
+  enrichment results.
+
+- Removed sparsity and Cook's distance plots from DESeq2 object diagnostics.
+  Results diagnostics are now disabled by default.
+
+- The downstream config no longer defaults to Drosophila; set
+  ``annotation: genus_species:`` explicitly for the organism being analyzed.
 
 ChIP-seq workflow
 -----------------
 
-- Removed plotFingerprint rule (see :ref:`decision log: plotFingerprint <decisions-plotfingerprint>`).
+- Removed plotFingerprint rule (see :ref:`decision log: plotFingerprint
+  <decisions-plotfingerprint>`).
 
 - Simpler sampletable no longer requires antibody and biological material
   (though they're still recommended for clarity)
@@ -106,6 +195,17 @@ ChIP-seq workflow
 
 - ``merged_label`` automatically filled in with samplenames if there are no techreps
 
-- macs2 --> macs3
+- macs2 --> macs3; use ``algorithm: macs`` in peak-calling configs.
 
-- Paired-end FastQC results are run and properly reported in separate sections in MultiQC
+- Effective genome size is now supplied through the peak caller's ``extra``
+  arguments, rather than inferred from reference metadata.
+
+- Removed SPP and SICER peak callers (kept epic2).
+
+- Added SEACR peak calling for CUT&RUN.
+
+- Empty peak files no longer cause bigBed conversion or track hub generation to
+  fail; empty peak tracks are skipped.
+
+- Paired-end FastQC results are run and properly reported in separate sections
+  in MultiQC
