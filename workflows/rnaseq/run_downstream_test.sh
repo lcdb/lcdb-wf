@@ -19,8 +19,8 @@ done
 echo
 echo "Standard workflow: rnaseq.Rmd -> functional-enrichment.Rmd -> gene-patterns.Rmd"
 
-# Make sure we move the config file there too
-cp downstream/config.yaml $TESTDIR/config.yaml
+# This supports test-only settings in the config
+python ../../ci/preprocessor.py downstream/config.yaml > "$TESTDIR/config.yaml"
 cp downstream/text.yaml $TESTDIR/text.yaml
 
 # run rnaseq.Rmd

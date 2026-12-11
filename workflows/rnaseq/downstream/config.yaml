@@ -200,11 +200,17 @@ functional_enrichment:
   ontologies:
     # Standard Gene Ontology
     "BP": "GO Biological Process"
-    #"CC": "GO Cellular Component"
-    #"MF": "GO Molecular Function"
+    "CC": "GO Cellular Component"  # [disable for test]
+    "MF": "GO Molecular Function"  # [disable for test]
 
     # KEGG pathway analysis
-    #"KEGG": "KEGG Pathways"
+    "KEGG": "KEGG Pathways"  # [disable for test]
+
+    # Reactome pathway analysis. Uses the reactome.db package, which covers
+    # all Reactome species; pathways are filtered by
+    # annotation$genus_species. Non-human pathways are mostly inferred from
+    # human by orthology.
+    "Reactome": "Reactome Pathways" # [disable for test]
 
     ## MSigDB (compiled for human, but orthologs are available which may be of
     ## questionable utility for other organisms).  To see what's available, use
