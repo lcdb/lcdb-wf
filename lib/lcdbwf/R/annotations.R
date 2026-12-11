@@ -72,6 +72,11 @@ get_txdb <- function(...){get_annotation_db(..., dbtype="TxDb")}
 get_annotation_db <- function(config, dbtype, genus_species=NULL, orgdb_key_override=NULL, txdb_key_override=NULL, cache=NULL){
 
     if (missing(genus_species)) genus_species <- config$annotation$genus_species
+    if (is.na(genus_species) || is.null(genus_species) || genus_species == "") {
+      stop(
+        "Error: No genus/species detected. Please update the annotation -> genus_species entry in config.yaml."
+      )
+    }
     if (missing(cache)) cache <- config$annotation$hub_cache
     if (missing(orgdb_key_override)) orgdb_key_override <- config$annotation$orgdb_key_override
     if (missing(txdb_key_override)) txdb_key_override <- config$annotation$txdb_key_override

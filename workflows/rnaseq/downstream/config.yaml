@@ -146,7 +146,8 @@ toggle:
 annotation:
 
   # Specify the genus and species. This will be used to search AnnotationHub.
-  genus_species: "Drosophila melanogaster"
+  genus_species: "" # [disable for test]
+  # genus_species: "Drosophila melanogaster" # [enable for test]
 
   # You can optionally manually search AnnotationHub to find a different
   # annotation keys for OrgDb and/or TxDb and use them here to override the
