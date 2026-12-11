@@ -146,14 +146,15 @@ for (name in names(res_list)){
   mdcat("## ", name, "{.tabset}")
   for (direction in config$functional_enrichment$directions){
     mdcat("### ", direction, "{.tabset}")
-    if (length(enrich_list[[name]][[direction]]) == 0){
-        lcdbwf:::mdcat("Too few genes differentially expressed.")
-      next
-    }
-    for (ont in names(enrich_list[[name]][[direction]])){
-        lcdbwf:::mdcat("#### ", ont, "{.tabset}")
+    for (ont in names(config$functional_enrichment$ontologies)){
+      lcdbwf:::mdcat("#### ", ont, "{.tabset}")
+      enrichment <- enrich_list[[name]][[direction]][[ont]]
+      if (is.null(enrichment) || nrow(as.data.frame(enrichment)) == 0){
+        lcdbwf:::mdcat("No enrichment results.")
+        next
+      }
 
-    lcdbwf:::mdcat("##### dotplot")
+      lcdbwf:::mdcat("##### dotplot")
       print(dotplot_list[[name]][[direction]][[ont]])
 
       lcdbwf:::mdcat("##### emapplot")
