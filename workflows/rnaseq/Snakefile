@@ -371,7 +371,7 @@ rule fastqc:
         zip="data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.zip",
     log:
         "data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.log",
-    threads: 1
+    threads: 4
     resources:
         mem="8g",
         runtime="2h",
@@ -384,7 +384,6 @@ rule fastqc:
         out_html = os.path.join(outdir, outfile + "_fastqc.html")
         shell(
             "fastqc "
-            "--noextract "
             "--quiet "
             "--outdir {outdir} "
             "{input} "
