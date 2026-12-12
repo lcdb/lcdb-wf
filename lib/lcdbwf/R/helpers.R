@@ -156,6 +156,11 @@ exported_tsvs <- function(res_list, directory="results"){
 #' @param file Output .xlxs file
 #'
 exported_excel <- function(res_list, dds_list, file='results.xlsx'){
+  directory <- dirname(file)
+  if (!dir.exists(directory) &&
+      !dir.create(directory, recursive=TRUE, showWarnings=FALSE)) {
+    stop('Could not create Excel output directory: ', directory)
+  }
   wb <- openxlsx::createWorkbook()
   key <- lapply(names(res_list), function (x) res_list[[x]]$label)
   names(key) <- names(res_list)
