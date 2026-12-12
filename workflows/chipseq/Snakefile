@@ -227,9 +227,8 @@ rule bowtie2:
         index=f"{REFERENCES}/bowtie2/genome.1.bt2",
     output:
         bam=temporary("data/chipseq_samples/{sample}/{sample}.cutadapt.bam"),
-        # Add the log to the DAG so MultiQC can depend on it, and let the bam
-        # get cleaned up as a temp file.
-        log="data/chipseq_samples/{sample}/{sample}.cutadapt.bam.log",
+    log:
+        "data/chipseq_samples/{sample}/{sample}.cutadapt.bam.log",
     threads: 16
     resources:
         mem="32g",
@@ -247,7 +246,7 @@ rule bowtie2:
             "--threads {threads} "
             "--no-unal "
             "-S {output.bam}.sam "
-            "> {output.log} 2>&1 "
+            "> {log} 2>&1 "
         )
         shell(
             "samtools view -Sb {output.bam}.sam "
@@ -598,7 +597,7 @@ rule samtools_flagstat:
         mem="8g",
         runtime="2h",
     shell:
-        "samtools flagstat {input.bam} > {output}"
+        "samtools flagstat {input.bam} > {output} 2> {log}"
 
 
 rule samtools_stats:
@@ -613,7 +612,7 @@ rule samtools_stats:
         mem="8g",
         runtime="2h",
     shell:
-        "samtools stats {input.bam} > {output}"
+        "samtools stats {input.bam} > {output} 2> {log}"
 
 
 rule multiqc:
@@ -634,7 +633,7 @@ rule multiqc:
         ),
         expand(rules.cutadapt.output, sample=SAMPLES),
         expand(rules.cutadapt.log, sample=SAMPLES),
-        expand(rules.bowtie2.output.log, sample=SAMPLES),
+        expand(rules.bowtie2.log, sample=SAMPLES),
         expand(rules.markduplicates.output, sample=SAMPLES),
         expand(rules.unique.output, sample=SAMPLES),
         expand(rules.samtools_stats.output, sample=SAMPLES),

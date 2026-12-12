@@ -248,7 +248,7 @@ rule conversion_refflat:
         mem="2g",
         runtime="2h",
     shell:
-        "gtfToGenePred -ignoreGroupsWithoutExons {input} {output}.tmp "
+        "gtfToGenePred -ignoreGroupsWithoutExons {input} {output}.tmp 2> {log} "
         """&& awk '{{print $1"\t"$0}}' {output}.tmp > {output} """
         "&& rm {output}.tmp "
 
@@ -715,7 +715,7 @@ rule salmon:
 
 rule rseqc_infer_experiment:
     input:
-        bam=rules.markduplicates.output,
+        bam=rules.markduplicates.output.bam,
         bed12=rules.conversion_bed12.output,
     output:
         "data/rnaseq_samples/{sample}/rseqc/{sample}_infer_experiment.txt",
@@ -725,12 +725,12 @@ rule rseqc_infer_experiment:
         mem="2g",
         runtime="2h",
     shell:
-        "infer_experiment.py -r {input.bed12} -i {input.bam} > {output} &> {log}"
+        "infer_experiment.py -r {input.bed12} -i {input.bam} > {output} 2> {log}"
 
 
 rule rseqc_read_distribution:
     input:
-        bam=rules.markduplicates.output,
+        bam=rules.markduplicates.output.bam,
         bed12=rules.conversion_bed12.output,
     output:
         "data/rnaseq_samples/{sample}/rseqc/{sample}_read_distribution.txt",
@@ -740,7 +740,7 @@ rule rseqc_read_distribution:
         mem="2g",
         runtime="2h",
     shell:
-        "read_distribution.py -i {input.bam} -r {input.bed12} > {output} &> {log}"
+        "read_distribution.py -i {input.bam} -r {input.bed12} > {output} 2> {log}"
 
 
 rule samtools_idxstats:
@@ -770,7 +770,7 @@ rule samtools_flagstat:
         mem="8g",
         runtime="2h",
     shell:
-        "samtools flagstat {input.bam} > {output}"
+        "samtools flagstat {input.bam} > {output} 2> {log}"
 
 
 rule samtools_stats:
@@ -785,7 +785,7 @@ rule samtools_stats:
         mem="8g",
         runtime="2h",
     shell:
-        "samtools stats {input.bam} > {output}"
+        "samtools stats {input.bam} > {output} 2> {log}"
 
 
 rule bigwig_neg:
