@@ -21,7 +21,7 @@ def bam_to_pe_bedgraph(bam):
         "--skipNonCoveredRegions "  # SEACR expects zeros to be removed from the bedgraph
 
         # the following match the params used in the bigwig rule
-        "--ignoreDuplicates "
+        "--samFlagExclude 1024 "
         "--minMappingQuality 20 "
         "--binSize 1 "
         "--extendReads 300 "

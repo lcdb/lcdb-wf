@@ -405,7 +405,7 @@ rule bigwig:
         "-o {output} "
         "-p {threads} "
         "--minMappingQuality 20 "
-        "--ignoreDuplicates "
+        "--samFlagExclude 1024 "
         "--extendReads 300 "
         "--normalizeUsing CPM "
         "&> {log}"
