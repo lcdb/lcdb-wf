@@ -65,3 +65,11 @@ a deployment doesn't change when lcdb-wf does. To bring in later fixes:
    lcdb-wf shows what changed.
 
 For moving a v1.x project to v2.0, see :ref:`howto-migrate-to-v2`.
+
+.. seealso::
+
+  - :doc:`/tutorials/first-rnaseq-run`
+  - :doc:`/reference/deploy-cli`
+  - :doc:`/how-to/conda-envs`
+  - :doc:`/how-to/multiple-workflows`
+  - :doc:`/how-to/troubleshooting`

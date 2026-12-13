@@ -60,3 +60,9 @@ configured:
 
 The end result is a genomic fasta with ERCC spike-ins added and a GTF version
 of Ensembl's GFF file with ERCC spike-ins added as additional annotations.
+
+.. seealso::
+
+  - :doc:`/reference/postprocess-functions`
+  - :doc:`/how-to/configure-references`
+  - :doc:`/reference/config/references`

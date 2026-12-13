@@ -56,3 +56,9 @@ To add, remove or update a package:
 
 See :ref:`conda-design-decisions` for why the environments are split and
 pinned this way.
+
+.. seealso::
+
+  - :doc:`/how-to/conda-envs`
+  - :doc:`/how-to/contributing/run-tests`
+  - :doc:`/explanation/decisions`

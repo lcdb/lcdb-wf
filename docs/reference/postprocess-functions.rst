@@ -222,3 +222,8 @@ These are used by the workflows or by other functions and are not meant for
 - ``lib.postprocess.default``: a plain rename.
 - ``lib.postprocess.test.test_postprocess``: test helper. Currently broken
   (imports the removed ``lib.common``).
+
+.. seealso::
+
+  - :doc:`/how-to/postprocess-references`
+  - :doc:`/reference/config/references`

@@ -234,3 +234,9 @@ readable names in front.
     Run,LibraryLayout
     SRR948304,PAIRED
     SRR948305,PAIRED
+
+.. seealso::
+
+  - :doc:`/how-to/make-sampletable`
+  - :doc:`/how-to/technical-replicates`
+  - :doc:`/explanation/chipseq-workflow`

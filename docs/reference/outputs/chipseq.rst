@@ -123,3 +123,9 @@ References
 ----------
 
 See :ref:`ref-outputs-references`.
+
+.. seealso::
+
+  - :doc:`/explanation/chipseq-workflow`
+  - :doc:`/tutorials/first-chipseq-run`
+  - :doc:`/how-to/track-hubs`

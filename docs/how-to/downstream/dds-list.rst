@@ -136,3 +136,9 @@ treated samples, testing time:
         design=~time,
         subset_counts=TRUE)
     )
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/contrasts`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`

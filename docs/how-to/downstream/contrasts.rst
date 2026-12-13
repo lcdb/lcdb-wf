@@ -161,3 +161,10 @@ The LRT p-values test the full against the reduced design, so a single fold
 change doesn't describe them. ``make_results()`` sets ``log2FoldChange`` to 0
 for LRT results to avoid misleading values. See the `DESeq2 LRT notes
 <https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#i-ran-a-likelihood-ratio-test-but-results-only-gives-me-one-comparison>`_.
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/dds-list`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`
+  - :doc:`/tutorials/rnaseq-downstream`

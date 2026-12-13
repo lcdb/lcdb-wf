@@ -82,3 +82,9 @@ peak-calling config, refer to the merged labels (``ip1``, ``ip2``,
 Per-sample QC for ``ip1-run1`` and ``ip1-run2`` stays in
 :file:`data/chipseq_samples/`; the merged files are in
 :file:`data/chipseq_merged/` (:ref:`ref-outputs-chipseq`).
+
+.. seealso::
+
+  - :doc:`/reference/sampletables`
+  - :doc:`/how-to/configure-peak-calling`
+  - :doc:`/how-to/make-sampletable`

@@ -169,3 +169,8 @@ Check the docs
 --------------
 
 See :ref:`howto-build-docs`.
+
+.. seealso::
+
+  - :doc:`/how-to/contributing/update-environments`
+  - :doc:`/how-to/conda-envs`

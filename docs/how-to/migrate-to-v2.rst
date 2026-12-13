@@ -123,3 +123,9 @@ yourself (:ref:`howto-downstream-render`). In
 explicitly; it no longer defaults to *Drosophila melanogaster*. If you had
 edited :file:`rnaseq.Rmd` in v1.x, copy your ``dds_list`` and ``results_*``
 chunks into the new :file:`rnaseq.Rmd` rather than reusing the old file.
+
+.. seealso::
+
+  - :doc:`/reference/v2.0`
+  - :doc:`/reference/changelog`
+  - :doc:`/how-to/deploy`

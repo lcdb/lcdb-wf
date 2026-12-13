@@ -284,3 +284,8 @@ not covered here.
        genes with a non-zero raw count in at least one sample of the dds.
        ``no_filter``: all genes in the annotation; set ``universe_list`` in
        the Rmd to supply your own.
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/index`
+  - :doc:`/explanation/rnaseq-downstream`

@@ -90,3 +90,9 @@ Other keys
 
 The RNA-seq workflow also reads ``annotation.mappings``
 (:ref:`ref-config-mappings`). It ignores ``chipseq``.
+
+.. seealso::
+
+  - :doc:`/how-to/determine-strandedness`
+  - :doc:`/how-to/configure-references`
+  - :doc:`/explanation/rnaseq-workflow`

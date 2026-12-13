@@ -171,3 +171,9 @@ Glossary
       ``res`` (the DESeq2 results), ``dds`` (the name of the object in
       ``dds_list``) and ``label`` (a description). Used by the ``lcdbwf``
       functions, the follow-on Rmd files and Carnation.
+
+.. seealso::
+
+  - :doc:`/tutorials/rnaseq-downstream`
+  - :doc:`/how-to/downstream/index`
+  - :doc:`/reference/config/downstream`

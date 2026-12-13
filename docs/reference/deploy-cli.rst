@@ -146,3 +146,9 @@ Non-zero if ``--staging`` is given without ``--clone``, if the staging
 directory already exists, if the cloned :file:`deploy.py` differs (without
 ``--mismatch-ok``), if both ``--additional-main`` and
 ``LCDBWF_ADDITIONAL_MAIN`` are given, or if ``git``, ``rsync`` or conda fail.
+
+.. seealso::
+
+  - :doc:`/how-to/deploy`
+  - :doc:`/how-to/conda-envs`
+  - :doc:`/how-to/multiple-workflows`

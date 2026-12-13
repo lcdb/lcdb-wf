@@ -74,3 +74,9 @@ Output
   one TSV per contrast) with a cluster ID column added.
 - ``degpatterns_list`` added to :file:`combined-raw.Rds` and
   :file:`combined.Rds`.
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/functional-enrichment`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`

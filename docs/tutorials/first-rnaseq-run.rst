@@ -302,3 +302,11 @@ Where to go next
 - Run real data on a cluster: :ref:`howto-run-on-cluster`.
 - What the workflow does and why: :ref:`exp-rnaseq-workflow`.
 - Every output file: :ref:`ref-outputs-rnaseq`.
+
+.. seealso::
+
+  - :doc:`/tutorials/rnaseq-downstream`
+  - :doc:`/how-to/make-sampletable`
+  - :doc:`/how-to/determine-strandedness`
+  - :doc:`/reference/outputs/rnaseq`
+  - :doc:`/explanation/rnaseq-workflow`

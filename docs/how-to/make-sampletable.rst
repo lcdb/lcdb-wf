@@ -43,3 +43,9 @@ Here are some additional tips:
   In general, you may find it useful to add an antibody column and a chromatin
   prep column to the sampletable so you know which inputs/controls go with
   which IPs.
+
+.. seealso::
+
+  - :doc:`/reference/sampletables`
+  - :doc:`/how-to/technical-replicates`
+  - :doc:`/tutorials/first-rnaseq-run`

@@ -217,3 +217,9 @@ Where to go next
 - Gene pattern clustering for time courses: :ref:`howto-downstream-gene-patterns`.
 - Every config option: :ref:`ref-config-downstream`.
 - How the pieces fit together: :ref:`exp-rnaseq-downstream`.
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/index`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`

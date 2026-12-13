@@ -110,3 +110,10 @@ Work interactively
 To develop the analysis chunk by chunk, open :file:`rnaseq.Rmd` in RStudio
 using the R from :file:`env-r` (:ref:`howto-conda-envs`), set the working
 directory to :file:`workflows/rnaseq/downstream`, and run the chunks in order.
+
+.. seealso::
+
+  - :doc:`/tutorials/rnaseq-downstream`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`
+  - :doc:`/how-to/troubleshooting`

@@ -85,3 +85,9 @@ directories can run at the same time. Don't point two workflows at the same
 ``references`` directory (:ref:`howto-share-references-directory`) unless the
 references already exist: both runs would try to build them at once and could
 corrupt them.
+
+.. seealso::
+
+  - :doc:`/how-to/deploy`
+  - :doc:`/how-to/run-on-cluster`
+  - :doc:`/reference/environment-variables`

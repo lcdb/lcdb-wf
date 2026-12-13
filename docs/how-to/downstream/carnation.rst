@@ -56,3 +56,9 @@ Steps
 4. The first time, Carnation asks where your data are; enter the top-level
    directory (:file:`~/carnation/data`). Choose the project and dataset and
    click *Go*.
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/render`
+  - :doc:`/how-to/downstream/dds-list`
+  - :doc:`/explanation/rnaseq-downstream`

@@ -93,3 +93,9 @@ ChIP-seq
     (:file:`data/chipseq_merged/...bigwig`) and a bigBed for each
     peak-calling run (:file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bigbed`).
     Runs with no peaks are skipped.
+
+.. seealso::
+
+  - :doc:`/how-to/configure-peak-calling`
+  - :doc:`/reference/outputs/chipseq`
+  - :doc:`/explanation/chipseq-workflow`

@@ -258,3 +258,10 @@ Where to go next
 - Run on a cluster: :ref:`howto-run-on-cluster`.
 - Why the workflow is built this way: :ref:`exp-chipseq-workflow`.
 - Every output file: :ref:`ref-outputs-chipseq`.
+
+.. seealso::
+
+  - :doc:`/how-to/configure-peak-calling`
+  - :doc:`/how-to/track-hubs`
+  - :doc:`/reference/outputs/chipseq`
+  - :doc:`/explanation/chipseq-workflow`

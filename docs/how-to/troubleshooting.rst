@@ -83,3 +83,9 @@ out of date. :file:`WRAPPER_SLURM` already adds ``--rerun-incomplete`` and
 .. code-block:: bash
 
     snakemake -j 8 --rerun-incomplete --keep-going
+
+.. seealso::
+
+  - :doc:`/how-to/conda-envs`
+  - :doc:`/how-to/deploy`
+  - :doc:`/how-to/run-on-cluster`

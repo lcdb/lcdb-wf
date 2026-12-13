@@ -75,3 +75,10 @@ File names inside the directory are generic (``genome.fa.gz``,
 ``annotation.gtf.gz``, ``star/``), so use one directory per organism,
 assembly/annotation version, and aligner versions. Pointing two different
 genomes at the same directory overwrites the files.
+
+.. seealso::
+
+  - :doc:`/how-to/postprocess-references`
+  - :doc:`/reference/config/references`
+  - :doc:`/reference/reference-templates`
+  - :doc:`/explanation/decisions`

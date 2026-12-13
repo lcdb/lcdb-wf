@@ -77,3 +77,8 @@ The templates don't set ``stranded``, ``sampletable`` or ``chipseq``; those
 come from the workflow's :file:`config/config.yaml` or ``--config``. The
 ChIP-seq workflow ignores ``annotation`` and ``organism``, so any template
 works for it.
+
+.. seealso::
+
+  - :doc:`/how-to/configure-references`
+  - :doc:`/reference/config/references`

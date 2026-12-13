@@ -27,3 +27,9 @@ For other clusters, see Snakemake's `cluster execution
 <https://snakemake.readthedocs.io/en/stable/executing/cluster.html>`_ and
 `cloud execution
 <https://snakemake.readthedocs.io/en/stable/executing/cloud.html>`_ docs.
+
+.. seealso::
+
+  - :doc:`/reference/wrapper-slurm`
+  - :doc:`/reference/environment-variables`
+  - :doc:`/how-to/troubleshooting`

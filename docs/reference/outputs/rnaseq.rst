@@ -128,3 +128,9 @@ Rendering the R Markdown files in :file:`downstream/`
 :file:`combined-raw.Rds` and rewrite it and :file:`combined.Rds` with their
 results added. Open :file:`combined.Rds` in `Carnation
 <https://github.com/NICHD-BSPC/carnation>`__.
+
+.. seealso::
+
+  - :doc:`/explanation/rnaseq-workflow`
+  - :doc:`/tutorials/first-rnaseq-run`
+  - :doc:`/how-to/downstream/render`

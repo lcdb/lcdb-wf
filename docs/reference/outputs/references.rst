@@ -63,3 +63,8 @@ Logs
 :file:`rrna.fa.log`) and index-building logs (:file:`bowtie2_genome.log`,
 :file:`bowtie2_rrna.log`, :file:`star.log`, :file:`salmon.log`,
 :file:`genome.chromsizes.log`, :file:`annotation.refflat.log`).
+
+.. seealso::
+
+  - :doc:`/how-to/configure-references`
+  - :doc:`/reference/config/references`

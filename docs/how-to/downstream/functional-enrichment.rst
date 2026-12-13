@@ -86,3 +86,9 @@ The ``ontology_prep``, ``background_prep`` and ``enrich`` chunks are cached
 separately, so changing a contrast doesn't re-download the gene sets. Enable
 ``parallel`` (:ref:`ref-config-downstream-parallel`) and render on a compute
 node (:ref:`howto-downstream-render`).
+
+.. seealso::
+
+  - :doc:`/how-to/downstream/gene-patterns`
+  - :doc:`/reference/config/downstream`
+  - :doc:`/explanation/rnaseq-downstream`

@@ -121,3 +121,9 @@ Add a rule
 
 If you're contributing the rule back to lcdb-wf, also add it to the test
 configuration and run the tests (:ref:`howto-run-tests`).
+
+.. seealso::
+
+  - :doc:`/explanation/rnaseq-workflow`
+  - :doc:`/explanation/chipseq-workflow`
+  - :doc:`/how-to/deploy`

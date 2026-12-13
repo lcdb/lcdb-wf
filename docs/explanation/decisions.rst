@@ -987,3 +987,9 @@ dna-seq-gatk-variant-calling
 <https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling>`__
 workflow, the `nf-core/raredisease <https://nf-co.re/raredisease>`__ NextFlow
 pipeline, or the `nf-core/sarek <https://nf-co.re/sarek/>`__ NextFlow pipeline.
+
+.. seealso::
+
+  - :doc:`/explanation/why-lcdb-wf`
+  - :doc:`/how-to/index`
+  - :doc:`/reference/index`

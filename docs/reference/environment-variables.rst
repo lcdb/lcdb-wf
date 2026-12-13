@@ -55,3 +55,8 @@ Environment variables
 Snakemake and the tools it runs also read their own environment variables
 (for example ``TMPDIR``, used for the STAR temporary directory through
 Snakemake's ``resources.tmpdir``).
+
+.. seealso::
+
+  - :doc:`/how-to/run-on-cluster`
+  - :doc:`/reference/wrapper-slurm`
