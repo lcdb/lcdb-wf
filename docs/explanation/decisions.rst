@@ -820,6 +820,39 @@ supporting just one (plus a psueodaligner for RNA-seq) makes the workflows and
 config simpler. With the new simplified structure, it's more straightforward
 now to write a custom aligner if needed.
 
+.. _conda-design-decisions:
+
+Conda environments
+------------------
+
+There are two conda environments, one for R (:file:`env-r`) and one for
+everything else (:file:`env`). Removing the whole dependency tree of the R and
+Bioconductor packages from the main environment makes both much faster to
+solve and build, and the workflows themselves never need R.
+
+We use large, per-project top-level environments rather than small per-rule
+environments (Snakemake's ``conda:`` directive). Activating one environment
+gives access to every tool the workflows use, which makes troubleshooting
+easier: there is no need to work out which hashed directory under
+:file:`.snakemake/conda` belongs to which rule. It also lets CI cache two
+environment directories and reuse them across all tests. The cost is building
+the environments up front. Keeping them per project, rather than one shared
+environment, means a project's tools can be updated (or left alone)
+independently of other projects, and anyone with access to the project
+directory can find the environment that was used.
+
+The environments are described twice: :file:`env.yml` and :file:`env-r.yml`
+pin every package exactly, and :file:`include/requirements.txt` and
+:file:`include/requirements-r.txt` list the packages loosely. Deployments use
+the pinned files, because loose specifications can fail to solve or pick up
+broken combinations, for example right after a new R/Bioconductor release.
+The loose files are how the pinned files are regenerated and tested
+(:ref:`howto-update-environments`). YAML files can also specify channels and
+pip packages.
+
+This could change to per-rule environments if that turns out to work better as
+conda and Snakemake evolve.
+
 PEP support
 -----------
 

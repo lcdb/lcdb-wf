@@ -14,6 +14,20 @@ knitr::opts_chunk$set(
     warning=FALSE,
     message=FALSE
 )
+
+knit_start <- Sys.time()
+knitr::knit_hooks$set(time_it = local({
+    start <- NULL
+    function(before, options) {
+        if (before) {
+            start <<- Sys.time()
+        } else {
+            elapsed <- difftime(Sys.time(), start, units = "secs")
+            message(sprintf("chunk %s: %.1f s", options$label, elapsed))
+        }
+    }
+}))
+knitr::opts_chunk$set(time_it = TRUE)
 ```
 
 
@@ -175,4 +189,5 @@ versions of all packages used here.
 
 ```{r sessioninfo, collapse=FALSE}
 sessionInfo()
+message("Total knit time: ", format(round(difftime(Sys.time(), knit_start, units = "mins"), 2)))
 ```

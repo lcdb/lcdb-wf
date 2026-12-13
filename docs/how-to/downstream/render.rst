@@ -1,0 +1,112 @@
+.. _howto-downstream-render:
+
+.. _downstream:
+
+Render the downstream analysis for a project
+============================================
+
+:file:`workflows/rnaseq/downstream/rnaseq.Rmd` reads the featureCounts (or
+Salmon) output of the RNA-seq workflow and produces a differential expression
+report. It's meant to be edited for each project.
+
+Prerequisites
+-------------
+
+- The RNA-seq workflow has finished (at least
+  :file:`data/rnaseq_aggregation/featurecounts.txt`).
+- The :file:`env-r` environment exists (:ref:`howto-conda-envs`).
+- Internet access the first time, to download the OrgDb (and TxDb, if you use
+  Salmon) from AnnotationHub into :file:`include/AnnotationHubCache`.
+
+Steps
+-----
+
+1. Edit :file:`workflows/rnaseq/downstream/config.yaml`
+   (:ref:`ref-config-downstream`). At least:
+
+   - ``annotation: genus_species``: required, e.g. ``"Homo sapiens"``.
+   - ``annotation: keytype``: the type of gene ID in your GTF's
+     ``gene_id`` (``ENSEMBL`` for Ensembl/GENCODE).
+   - ``main: strip_dotted_version: TRUE`` if gene IDs have versions
+     (``ENSG00000123456.7``), as in GENCODE.
+   - ``plotting: covariates_for_plots``: sample table columns to color the
+     PCA and heatmap by.
+   - ``main: collapse_by`` if you have technical replicates
+     (:ref:`howto-technical-replicates`).
+
+2. Edit :file:`rnaseq.Rmd`:
+
+   - ``coldata_setup``: add or change sample table columns, e.g. set factor
+     levels.
+   - ``dds_list``: delete the example objects and create the ones you need
+     (:ref:`howto-downstream-dds-list`).
+   - ``results_*`` chunks: delete the examples and write your contrasts
+     (:ref:`howto-downstream-contrasts`).
+
+3. Render from the :file:`downstream` directory, since paths in the Rmd and
+   config are relative to it:
+
+   .. code-block:: bash
+
+       cd workflows/rnaseq/downstream
+       conda activate ../../../env-r
+       Rscript -e "rmarkdown::render('rnaseq.Rmd')"
+
+   This writes :file:`rnaseq.html`, :file:`results/`, :file:`combined-raw.Rds`
+   and :file:`combined.Rds` (:ref:`ref-outputs-rnaseq`).
+
+4. Optionally, render the follow-on documents. Each reads
+   :file:`combined-raw.Rds` and adds its results to it and to
+   :file:`combined.Rds`; they can be rendered in either order:
+
+   .. code-block:: bash
+
+       Rscript -e "rmarkdown::render('functional-enrichment.Rmd')"
+       Rscript -e "rmarkdown::render('gene-patterns.Rmd')"
+
+   See :ref:`howto-downstream-functional-enrichment` and
+   :ref:`howto-downstream-gene-patterns`.
+
+Re-render after changes
+-----------------------
+
+Most chunks are cached (in :file:`rnaseq_cache/`). Re-rendering only re-runs
+chunks whose code, or config sections they depend on, changed. A change to the
+sample table or to :file:`featurecounts.txt` invalidates every cached chunk.
+
+To force everything to re-run, for example before producing the final report,
+delete the cache:
+
+.. code-block:: bash
+
+    rm -r rnaseq_cache rnaseq_files
+    Rscript -e "rmarkdown::render('rnaseq.Rmd')"
+
+Render on a cluster
+-------------------
+
+With many contrasts or samples, render on a compute node and enable
+parallelization in :file:`config.yaml` (:ref:`ref-config-downstream-parallel`):
+
+.. code-block:: yaml
+
+    parallel:
+      parallel: TRUE
+      cores: "SLURM_CPUS_PER_TASK"
+
+For example, on Slurm:
+
+.. code-block:: bash
+
+    sbatch --cpus-per-task=8 --mem=32g --time=4:00:00 --wrap \
+        "export OMP_NUM_THREADS=1; Rscript -e \"rmarkdown::render('rnaseq.Rmd')\""
+
+``OMP_NUM_THREADS=1`` stops some R libraries from using every core on the
+node.
+
+Work interactively
+------------------
+
+To develop the analysis chunk by chunk, open :file:`rnaseq.Rmd` in RStudio
+using the R from :file:`env-r` (:ref:`howto-conda-envs`), set the working
+directory to :file:`workflows/rnaseq/downstream`, and run the chunks in order.

@@ -1,5 +1,7 @@
 .. _howto-multiple-workflows:
 
+.. _multiple-experiments:
+
 Use multiple workflows
 ======================
 
@@ -52,3 +54,34 @@ and alignment settings.
 
 Each workflow directory contains its own config file pointing to the appropriate
 reference genome and annotations.
+
+**Different library layouts:** a workflow must be all single-end or all
+paired-end. If the same samples were sequenced both ways, use two copies
+(e.g. ``rnaseq-se`` and ``rnaseq-pe``). To analyze them together, read both
+count tables in the downstream R analysis and model layout as a batch effect.
+
+Make a copy of a workflow
+-------------------------
+
+Copy the workflow directory right after deploying, before running anything,
+then edit each copy's :file:`config/` and Snakefile:
+
+.. code-block:: bash
+
+    cp -r workflows/rnaseq workflows/mouse-rnaseq
+    cp -r workflows/rnaseq workflows/human-rnaseq
+    rm -r workflows/rnaseq
+
+Paths in the Snakefiles refer to :file:`../../lib`, :file:`../../include` and
+so on, so copies must stay directly under :file:`workflows/`.
+
+.. _simultaneous-workflows:
+
+Run several workflows at the same time
+--------------------------------------
+
+Each workflow directory has its own Snakemake lock, so different workflow
+directories can run at the same time. Don't point two workflows at the same
+``references`` directory (:ref:`howto-share-references-directory`) unless the
+references already exist: both runs would try to build them at once and could
+corrupt them.

@@ -5,6 +5,10 @@
 Getting started
 ===============
 
+This page summarizes the steps for setting up a real project. If this is your
+first time using lcdb-wf, work through :ref:`tut-first-rnaseq-run` or
+:ref:`tut-first-chipseq-run` first.
+
 **Prerequisites:** `conda <https://docs.conda.io/en/latest/>`_ with the `bioconda <https://bioconda.github.io>`_ channel. See the `bioconda usage docs <https://bioconda.github.io/#usage>`_ if you need help setting this up.
 
 .. note::
@@ -68,7 +72,7 @@ For cluster execution (recommended), see :ref:`howto-run-on-cluster`.
 ----------------------
 
 For RNA-seq, there is a comprehensive set of downstream analyses to run, in
-:file:`workflows/rnaseq/downstream`.
+:file:`workflows/rnaseq/downstream`. See :ref:`howto-downstream-render`.
 
 5. Review output
 ----------------

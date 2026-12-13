@@ -11,4 +11,5 @@ Explanation
    why-lcdb-wf
    rnaseq-workflow
    chipseq-workflow
+   rnaseq-downstream
    decisions
