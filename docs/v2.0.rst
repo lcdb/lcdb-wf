@@ -158,7 +158,7 @@ RNA-seq workflow
   in MultiQC
 
 Downstream RNA-seq analysis
---------------------------
+---------------------------
 
 - Added Reactome pathway enrichment, using ``reactome.db`` and filtering pathways
   by the configured organism.

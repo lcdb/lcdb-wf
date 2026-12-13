@@ -11,3 +11,4 @@ Table of Contents
    decisions
    changelog
    v2.0.rst
+   how-to/contributing/build-docs
