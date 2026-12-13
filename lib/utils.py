@@ -819,10 +819,17 @@ def read_sampletable(config):
 def prepare_chipseq_sampletable(config):
     """
     Given a config, return the validated and prepared ChIP-seq table.
+
+    Use legacy ``label`` only if ``merged_label`` is absent. Fill missing merged
+    labels with sample names.
     """
     sampletable = read_sampletable(config)
-    if "label" in sampletable.columns:
-        sampletable["merged_label"] = sampletable["label"]
+    if "merged_label" not in sampletable.columns:
+        sampletable["merged_label"] = (
+            sampletable["label"]
+            if "label" in sampletable.columns
+            else sampletable.iloc[:, 0]
+        )
     sampletable["merged_label"] = sampletable["merged_label"].fillna(sampletable.iloc[:, 0])
     chipseq_preflight(config, sampletable)
     return sampletable
