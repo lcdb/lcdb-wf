@@ -56,7 +56,7 @@ configured:
           # applied to all but the last input file. It is specified as a string
           # here, but the config-processing system will resolve this to the
           # actual function and pass that along to add_gtf_to_genome
-          __preprocess__: "lib.common.gff2gtf"
+          __preprocess__: "lib.utils.gff2gtf"
 
 The end result is a genomic fasta with ERCC spike-ins added and a GTF version
 of Ensembl's GFF file with ERCC spike-ins added as additional annotations.

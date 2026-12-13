@@ -5,33 +5,16 @@
 ChIP-seq config
 ===============
 
-For ChIP-seq, in addition to the genome fasta file described above, you also
-need a peak-calling section if you want to to run peak-calling.
+Config keys read by :file:`workflows/chipseq/Snakefile`, in addition to
+``sampletable`` (:ref:`ref-config-sampletable-key`) and the references keys
+``genome`` and ``references`` (:ref:`ref-config-references`). The ChIP-seq
+workflow ignores ``annotation``, ``organism`` and ``stranded``.
 
-The idea is that the ``peak_calling:`` entry in the config is a list. Each item
-in the list is a dictionary with the following keys:
+See also: :ref:`howto-configure-peak-calling`,
+:ref:`ref-outputs-chipseq`.
 
-- ``label`` for the peak-calling run. This is intentionally free-form since you
-  may want to run the same samples through multiple algorithms or different
-  parameters. Output will be in :file:`data/peak_calling/<algorithm>/<label>`.
-- ``algorithm``, currently supported options are ``macs``, ``epic2``
-- ``ip`` a list of IP samples (or merged tech reps) or their equivalent. For
-  ATAC-seq, this is the ATAC samples. For CUT&RUN and Cut&Tag, these are the
-  samples with the antibody of interest.
-- ``control`` a list of control samples (or merged tech reps). For ATAC-seq,
-  leave this empty or exclude entirely. For CUT&RUN and Cut&Tag, this can be
-  excluded or IgG samples can be used.
-- ``extra`` is a string that is passed verbatim to the peak-caller's
-  command-line call. Use this to modify parameters for each peak-calling run.
-
-.. note::
-
-   The values for ``ip`` and ``control`` must match the sampletable's ``label``
-   column, see :ref:`chipseq-sampletable` for details. That is, these are the
-   names of the merged technical replicates.
-
-
-Here is an example:
+Example
+-------
 
 .. code-block:: yaml
 
@@ -47,7 +30,7 @@ Here is an example:
             - input-wingdisc-2
           extra: '--nomodel --extsize 147'
 
-        - label: gaf-wingdisc-pooled-1
+        - label: gaf-wingdisc-1
           algorithm: epic2
           ip:
             - gaf-wingdisc-1
@@ -60,4 +43,110 @@ Here is an example:
             - gaf-wingdisc-1
             - gaf-wingdisc-2
           control: []
-          extra: ''
+
+``chipseq``
+-----------
+
+:Type: mapping or ``null``
+:Required: no
+
+Container for ChIP-seq settings. If it's missing or ``null``, no peaks are
+called; alignment, merging, bigWigs and QC still run.
+
+``chipseq.peak_calling``
+------------------------
+
+:Type: list of mappings
+:Required: no
+:Default: ``[]``
+
+One entry per peak-calling run. Each run creates
+:file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bed` and
+:file:`peaks.bigbed` in the same directory. All runs are part of the default
+target (``rule all``).
+
+Keys of each run:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 16 12 58
+
+   * - Key
+     - Type
+     - Required
+     - Description
+   * - ``label``
+     - string
+     - yes
+     - Name of the run, used as the output directory name. Free-form. The
+       pair (``label``, ``algorithm``) must be unique, so the same label can
+       be used with different algorithms.
+   * - ``algorithm``
+     - string
+     - yes
+     - ``macs``, ``epic2`` or ``seacr``. See :ref:`ref-config-peak-callers`.
+   * - ``ip``
+     - list of strings
+     - yes
+     - IP (or ATAC, or CUT&RUN/CUT&Tag target) samples, given as values of
+       the sample table's ``merged_label`` column
+       (:ref:`chipseq-sampletable`), not the sample names in the first column.
+       Multiple values are passed to the peak caller together.
+   * - ``control``
+     - list of strings
+     - yes
+     - Input or IgG control samples, as ``merged_label`` values. The key must
+       be present; use ``[]`` for no control (``epic2`` only).
+   * - ``extra``
+     - string
+     - no
+     - Extra arguments passed verbatim to the peak caller's command line.
+       Default ``''``. Ignored by ``seacr``.
+
+Each ``ip`` and ``control`` value selects the merged, deduplicated BAM
+:file:`data/chipseq_merged/{merged_label}/{merged_label}.cutadapt.unique.nodups.merged.bam`.
+A value that doesn't match any ``merged_label`` fails with ``No technical
+replicates found for label ...``.
+
+.. _ref-config-peak-callers:
+
+Peak callers
+------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 12 30 18 40
+
+   * - ``algorithm``
+     - Command
+     - ``control``
+     - Notes
+   * - ``macs``
+     - ``macs3 callpeak -c CONTROL... -t IP... --outdir DIR --name LABEL EXTRA``
+     - at least one required
+     - Writes MACS3's own files (``LABEL_peaks.narrowPeak`` or, with
+       ``--broad``, ``LABEL_peaks.broadPeak``, plus ``LABEL_peaks.xls``, etc.)
+       into the run directory. MACS3 defaults apply (e.g. ``--gsize hs``);
+       set ``--gsize`` and, for paired-end data, ``--format BAMPE`` in
+       ``extra``.
+   * - ``epic2``
+     - ``epic2 [-c CONTROL...] EXTRA-t IP... --chromsizes CHROMSIZES``
+     - optional (``[]``)
+     - ``-c`` is left out when ``control`` is empty. ``extra`` is placed
+       directly before ``-t`` with no separating space, so a non-empty
+       ``extra`` must end with a space (e.g. ``'--bin-size 100 '``).
+   * - ``seacr``
+     - ``SEACR_1.3.sh IP.bedgraph CONTROL.bedgraph norm relaxed``
+     - exactly one used
+     - For CUT&RUN. Uses only the first ``ip`` and first ``control`` entry.
+       Bedgraphs are made with ``bamCoverage --binSize 1 --extendReads 300
+       --minMappingQuality 20 --samFlagExclude 1024 --skipNonCoveredRegions``.
+       ``extra`` is not used. The relaxed peaks are converted to BED6.
+
+For every algorithm, the final :file:`peaks.bed` has intervals with
+non-positive coordinates removed, is clipped to the chromosome sizes in
+:file:`{references}/genome.chromsizes`, and is sorted with ``bedSort``. The
+``bed_to_bigbed`` rule then makes :file:`peaks.bigbed`, choosing the bigBed
+format from the number of BED columns (narrowPeak, broadPeak, epic2 with
+control, or epic2 without control); scores are rescaled to 0--1000. An empty
+:file:`peaks.bed` gives an empty :file:`peaks.bigbed`.

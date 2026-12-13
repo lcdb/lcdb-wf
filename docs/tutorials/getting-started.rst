@@ -5,7 +5,7 @@
 Getting started
 ===============
 
-**Prerequisites:** `conda <https://docs.conda.io/en/latest/>`_ with the `bioconda <https://bioconda.github.io>`_ channel. See :ref:`conda-envs` if you need help setting this up.
+**Prerequisites:** `conda <https://docs.conda.io/en/latest/>`_ with the `bioconda <https://bioconda.github.io>`_ channel. See the `bioconda usage docs <https://bioconda.github.io/#usage>`_ if you need help setting this up.
 
 .. note::
 
@@ -27,12 +27,13 @@ See :ref:`deploy`.
 
 2. Configure
 ------------
-For your workflow of interest (see :ref:`workflows`), change to that directory
+For your workflow of interest (see :ref:`exp-rnaseq-workflow` and
+:ref:`exp-chipseq-workflow`), change to that directory
 (e.g., :file:`workflows/rnaseq`).
 
 - Edit :file:`config/sampletable.tsv` to reflect your samples and additional
-  metadata. The required columns depend on the respective workflow type. See :ref:`sampletable`.
-- Edit :ref:`config/config.yaml`. This is also workflow-specific, but at least
+  metadata. The required columns depend on the respective workflow type. See :ref:`sampletables`.
+- Edit :file:`config/config.yaml`. This is also workflow-specific, but at least
   points to the reference files (genome fasta). See :ref:`config`.
 
 3. Run
@@ -66,12 +67,12 @@ For cluster execution (recommended), see :ref:`howto-run-on-cluster`.
 4. Downstream analyses
 ----------------------
 
-For RNA-seq, there is a comprehensive set of downstream analyses to run, see
-:ref:`rnaseq-downstream`.
+For RNA-seq, there is a comprehensive set of downstream analyses to run, in
+:file:`workflows/rnaseq/downstream`.
 
 5. Review output
 ----------------
 
 In the workflow's directory (e.g., :file:`workflows/rnaseq`) there will be
 a :file:`data` directory with the output. See the respective details for each
-workflow at :ref:`workflows`.
+workflow at :ref:`ref-outputs-rnaseq` and :ref:`ref-outputs-chipseq`.

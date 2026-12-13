@@ -3,36 +3,123 @@
 ChIP-seq outputs
 ================
 
-The primary output of the Snakefile consists of the following:
+Paths are relative to the workflow directory (e.g. :file:`workflows/chipseq`).
+``{sample}`` is a value from the first column of the sample table and
+``{merged_label}`` a value of the ``merged_label`` column
+(:ref:`chipseq-sampletable`).
 
-- Aligned BAM files (multimappers removed, duplicates removed):
+Default targets
+---------------
+
+``rule all`` (running ``snakemake`` with no target) requests:
+
+- :file:`data/chipseq_aggregation/multiqc.html`
+- :file:`data/chipseq_merged/{merged_label}/{merged_label}.cutadapt.unique.nodups.bam.bigwig`
+  for every merged label
+- :file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bed` (and, through
+  MultiQC, :file:`peaks.bigbed`) for every peak-calling run
+  (:ref:`ref-config-chipseq`)
+
+and everything needed to make them.
+
+Per-sample files
+----------------
 
 .. code-block:: text
 
-  data/chipseq_samples/{sample_id}/{sample_id}.cutadapt.unique.nodups.bam
+  data/chipseq_samples/{sample}/
+  ├── {sample}_R1.fastq.gz                          # symlink to orig_filename
+  ├── {sample}_R2.fastq.gz                          # paired-end only
+  ├── {sample}_R1.cutadapt.fastq.gz                 # adapter- and quality-trimmed reads
+  ├── {sample}_R2.cutadapt.fastq.gz                 # paired-end only
+  ├── {sample}.cutadapt.bam                         # Bowtie2 output, sorted (temporary)
+  ├── {sample}.cutadapt.unique.bam                  # MAPQ >= 20 (samtools view -q 20)
+  ├── {sample}.cutadapt.unique.nodups.bam           # duplicates removed (Picard MarkDuplicates)
+  ├── {sample}.cutadapt.unique.nodups.bam.bai
+  ├── {sample}.cutadapt.unique.nodups.bam.metrics   # Picard MarkDuplicates metrics
+  ├── {sample}.samtools_flagstat.txt                # on the nodups BAM
+  ├── {sample}.samtools_idxstats.txt
+  ├── {sample}.samtools_stats.txt
+  ├── fastqc/
+  │   ├── {sample}_R1.fastq.gz_fastqc.{html,zip}    # raw reads
+  │   ├── {sample}_R1.cutadapt.fastq.gz_fastqc.{html,zip}  # trimmed reads
+  │   ├── {sample}.cutadapt.bam_fastqc.{html,zip}   # aligned reads, before filtering
+  │   └── ...                                       # R2 equivalents if paired-end
+  └── logs/                                         # one log per rule
 
-- Peak calls:
+Files marked *temporary* are deleted by Snakemake once nothing else needs
+them.
+
+Merged files
+------------
+
+One directory per ``merged_label``:
 
 .. code-block:: text
 
-  data/chipseq_peaks/{algorithm}/{peak_run}/peaks.bed
-  data/chipseq_peaks/{algorithm}/{peak_run}/peaks.bigbed
+  data/chipseq_merged/{merged_label}/
+  ├── {merged_label}.cutadapt.unique.nodups.merged.bam          # input to peak calling
+  ├── {merged_label}.cutadapt.unique.nodups.merged.bam.bai
+  ├── {merged_label}.cutadapt.unique.nodups.merged.bam.metrics  # empty if only one sample
+  ├── {merged_label}.cutadapt.unique.nodups.bam.bigwig          # coverage
+  ├── {merged_label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics  # paired-end only
+  ├── {merged_label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.pdf      # paired-end only
+  └── logs/
 
-- BigWig files for merged technical replicates:
+With one sample, the merged BAM is a symlink to the sample's nodups BAM;
+otherwise the samples are merged and deduplicated again. See
+:ref:`chipseq-sampletable`.
+
+Bigwigs
+    ``bamCoverage`` on the merged BAM, with ``--minMappingQuality 20
+    --samFlagExclude 1024 --extendReads 300 --normalizeUsing CPM``.
+
+Peak calls
+----------
+
+One directory per peak-calling run:
 
 .. code-block:: text
 
-  data/chipseq_merged/{merged_label}/{merged_label}.cutadapt.unique.nodups.bam.bigwig
+  data/chipseq_peaks/{algorithm}/{label}/
+  ├── peaks.bed                                     # final peaks (see below)
+  ├── peaks.bigbed                                  # bigBed of peaks.bed
+  ├── peaks.bed.log
+  ├── peaks.bigbed.log
+  └── ...                                           # peak caller's own files (macs: {label}_peaks.narrowPeak, ...)
 
-- MultiQC output:
+``{algorithm}`` is ``macs``, ``epic2`` or ``seacr``. :file:`peaks.bed` keeps
+the peak caller's columns (narrowPeak, broadPeak or epic2 format; BED6 for
+SEACR), clipped to the chromosome sizes and sorted. See
+:ref:`ref-config-peak-callers`.
+
+Aggregated files
+----------------
 
 .. code-block:: text
 
-  data/chipseq_aggregation/multiqc.html
+  data/chipseq_aggregation/
+  ├── multiqc.html                                  # MultiQC report
+  ├── multiqc_data/
+  └── multiqc.html.log
 
-For paired-end samples, MultiQC includes separate FastQC sections and General
-Statistics columns for raw and trimmed R1 and R2 reads. Single-end samples include
-only R1. The aligned FastQC section reports the Bowtie2 BAM before unique-read
-filtering and duplicate removal. Paired-end insert-size metrics are collected
-from the merged, deduplicated BAM for each merged label and stored alongside it
-under ``data/chipseq_merged/``.
+MultiQC scans all of :file:`data/` and uses :file:`config/multiqc_config.yaml`.
+For paired-end samples, it has separate FastQC sections and General Statistics
+columns for raw and trimmed R1 and R2. The aligned FastQC section reports the
+Bowtie2 BAM before MAPQ filtering and duplicate removal.
+
+The Snakefile also has ``multibigwigsummary`` and ``plotcorrelation`` rules
+(output in :file:`data/chipseq_aggregation/deeptools/`). They are not part of
+the default targets, and ``multibigwigsummary`` needs a ``label`` column in
+the sample table.
+
+SRA downloads
+-------------
+
+As for RNA-seq: :file:`original_data/sra_samples/{sample}/` (see
+:ref:`ref-outputs-rnaseq`).
+
+References
+----------
+
+See :ref:`ref-outputs-references`.

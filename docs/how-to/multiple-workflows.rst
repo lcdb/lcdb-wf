@@ -3,9 +3,9 @@
 Use multiple workflows
 ======================
 
-The workflows are RNA-seq-like, ChIP-seq-like, and variant calling.
+The workflows are RNA-seq-like and ChIP-seq-like.
 
-They are currently labeled ``rnaseq``, ``chipseq``, and ``variant-calling``,
+They are currently labeled ``rnaseq`` and ``chipseq``,
 but you can rename the workflow directories to whatever you need. And you can
 make copies of a workflow directory to support multiple experiments.
 

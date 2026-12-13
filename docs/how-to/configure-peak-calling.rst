@@ -14,9 +14,13 @@ With the sampletable in :ref:`chipseq-sampletable`, a peak-calling config sectio
     peak_calling:
       - label: ip1-macs
         algorithm: macs
-        ip: ip1  # Note the use of merged_label here
-        input: input1
+        ip:
+          - ip1  # Note the use of merged_label here
+        control:
+          - input1
       - label: ip2-macs
         algorithm: macs
-        ip: ip2
-        input: input1
+        ip:
+          - ip2
+        control:
+          - input1

@@ -875,6 +875,8 @@ technical replicates separately. For ChIP-seq, the technical replicate BAMs get
 merged and bigWigs created from them. Currently these do not have separate
 entries in MultiQC. For RNA-seq, technical replicate merging is handled in R.
 
+.. _decisions-plotfingerprint:
+
 Removing built-in support for plotFingerprint
 ---------------------------------------------
 

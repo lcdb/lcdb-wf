@@ -33,4 +33,6 @@ a ``.lcdb-wf-deployment.json`` file tracking the commit used.
      --flavor rnaseq \
      --build-envs
 
-See :ref:`conda-envs` for conda environment details.
+With ``--build-envs``, the conda environments are created in :file:`env` and
+:file:`env-r` in the destination directory, from the :file:`env.yml` and
+:file:`env-r.yml` files.

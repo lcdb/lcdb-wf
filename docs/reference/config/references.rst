@@ -5,45 +5,140 @@
 References config
 =================
 
-This section is just about the references part of the config; see
-:ref:`rnaseq-config` and :ref:`chipseq-config` for any additional config for
-those workflows.
+Config keys that define the reference genome and annotation. Both workflows
+use ``genome`` and ``references``; only RNA-seq uses ``annotation``.
 
-Configuring references
-----------------------
+See also: :ref:`howto-configure-references`,
+:ref:`howto-postprocess-references`, :ref:`ref-reference-templates`,
+:ref:`ref-outputs-references`, and :ref:`decisions-references` for why each
+workflow has its own references directory.
 
-Both RNA-seq and ChIP-seq need a reference fasta configured, like this:
-
-.. code-block:: yaml
-
-  genome:
-    url: <URL to gzipped FASTA file>
-
-
-RNA-seq also needs a GTF annotation configured, which works similarly:
+Example
+-------
 
 .. code-block:: yaml
 
-  annotation:
-    url: <URL to gzipped GTF>
+    genome:
+      url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/GRCh38.primary_assembly.genome.fa.gz"
 
+    annotation:
+      url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.primary_assembly.annotation.gtf.gz"
 
-The value of ``url`` can be a file (like
-``file:///data/references/Homo_sapiens/gencode.fa.gz``) or any FTP or HTTP URL.
+    # optional
+    references: "references"
 
-This is useful if you have existing reference files you want to use.
+.. _ref-config-genome:
 
-By default, reference files will be downloaded to the :file:`references`
-directory within the current workflow. Aligner indexes will be built here as well.
+``genome``
+----------
 
-See :ref:`ref-outputs-references` for the resulting directory layout.
+:Type: mapping
+:Required: yes (RNA-seq and ChIP-seq)
 
-See :ref:`decisions-references` for a discussion on why it's done this way. You
-can control this behavior by using the optional ``references`` entry in the
-config file, which will instead look for (and create if needed) the specified
-directory. If you do this, keep in mind that each reference directory uses
-generic labels like ``genome``, ``annotation``, etc, so using the same
-directory for different organisms will cause the files to be overwritten for
-the last-run organism. So if you use this approach you should consider putting
-your references in directories named after organisms and the versions of
-aligners used.
+Source of the genome FASTA. The result is
+:file:`{references}/genome.fa.gz`, and all aligner indexes are built from it.
+
+``genome.url``
+    :Type: string, or list of strings
+    :Required: yes
+
+    Where to get the file. Supported schemes:
+
+    - ``http://``, ``https://``, ``ftp://``: downloaded with ``wget``.
+    - ``file://PATH``: copied with ``cp``. ``file:///data/genome.fa.gz``
+      (three slashes) is an absolute path; ``file://data/genome.fa.gz`` (two
+      slashes) is relative to the workflow directory.
+
+    If a list is given, each URL is fetched to its own temporary file. All of
+    them are passed to ``postprocess`` together. With no ``postprocess``,
+    only a single URL is supported.
+
+``genome.postprocess``
+    :Type: string, mapping, list, or ``null``
+    :Required: no
+    :Default: ``null``
+
+    Function(s) to run on the downloaded file(s). With ``null``, the
+    downloaded file is used as-is, so it must already be gzipped; use
+    ``lib.utils.gzipped`` for an uncompressed source. The final file must be
+    gzipped or the rule fails. See :ref:`ref-postprocess-functions` for the
+    syntax and the available functions.
+
+.. _ref-config-annotation:
+
+``annotation``
+--------------
+
+:Type: mapping
+:Required: RNA-seq only (ignored by ChIP-seq)
+
+Source of the GTF annotation. The result is
+:file:`{references}/annotation.gtf.gz`. It is used for the STAR index, the
+transcriptome FASTA (and thus the Salmon index), featureCounts, the refFlat
+and BED12 conversions, and the attribute mapping table.
+
+``annotation.url``
+    Same as ``genome.url``. The final file must be a gzipped GTF (not GFF;
+    use ``lib.utils.gff2gtf`` to convert).
+
+``annotation.postprocess``
+    Same as ``genome.postprocess``.
+
+.. _ref-config-mappings:
+
+``annotation.mappings``
+    :Type: mapping
+    :Required: no
+    :Default: ``{}`` (all feature types, all attributes)
+
+    Options for building :file:`{references}/annotation.mapping.tsv.gz`, a TSV
+    with one column per GTF attribute (``gene_id``, ``gene_name``, ...) plus
+    ``__featuretype__``, and one row per unique combination of attributes.
+    The keys are passed to ``lib.utils.mappings_tsv()``:
+
+    .. list-table::
+       :header-rows: 1
+       :widths: 25 15 60
+
+       * - Key
+         - Type
+         - Description
+       * - ``include_featuretypes``
+         - list
+         - Only use these GTF feature types (column 3).
+       * - ``exclude_featuretypes``
+         - list
+         - Skip these GTF feature types. Can't be used together with
+           ``include_featuretypes``.
+       * - ``include_attributes``
+         - list
+         - Only write these attributes as columns.
+       * - ``exclude_attributes``
+         - list
+         - Don't write these attributes. Can't be used together with
+           ``include_attributes``.
+
+    .. warning::
+
+       Currently only the default (no ``mappings`` key) works as described.
+       ``include_featuretypes`` and ``exclude_featuretypes`` also remove
+       attributes whose *name* matches a feature type, so
+       ``include_featuretypes: [gene]`` gives a table with only
+       ``__featuretype__``. ``include_attributes`` fails with
+       ``ValueError: dict contains fields not in fieldnames``, and
+       ``exclude_attributes`` has no effect.
+
+.. _ref-config-references-key:
+
+``references``
+--------------
+
+:Type: string (directory path)
+:Required: no
+:Default: ``references``
+
+Directory where reference files are downloaded and indexes are built. The
+directory is created if needed. File names inside it are generic
+(``genome.fa.gz``, ``annotation.gtf.gz``, ``star/``, ...), so a directory
+should hold only one genome/annotation combination. See
+:ref:`ref-outputs-references` for the layout.

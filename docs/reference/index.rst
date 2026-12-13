@@ -9,6 +9,7 @@ Reference
 
    config/index
    sampletables
+   reference-templates
    postprocess-functions
 
 .. toctree::
@@ -18,6 +19,14 @@ Reference
    outputs/rnaseq
    outputs/chipseq
    outputs/references
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Tools and environment
+
+   deploy-cli
+   wrapper-slurm
+   environment-variables
 
 .. toctree::
    :maxdepth: 1

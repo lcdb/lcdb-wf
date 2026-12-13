@@ -26,5 +26,4 @@ branch, like this:
 For other clusters, see Snakemake's `cluster execution
 <https://snakemake.readthedocs.io/en/stable/executing/cluster.html>`_ and
 `cloud execution
-<https://snakemake.readthedocs.io/en/stable/executing/cloud.html>`_ docs. See
-:ref:`cluster` and :ref:`workflows` for more details.
+<https://snakemake.readthedocs.io/en/stable/executing/cloud.html>`_ docs.

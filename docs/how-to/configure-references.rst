@@ -39,3 +39,39 @@ line, like this:
 
 (in this case a separate :file:`config/config.yaml` would not be needed, as
 long as you use the default :file:`config/sampletable.tsv` as your sampletable)
+
+.. _howto-use-local-reference-files:
+
+Use local reference files
+-------------------------
+
+Point ``url`` at the file with a ``file://`` URL. Use three slashes for an
+absolute path:
+
+.. code-block:: yaml
+
+  genome:
+    url: "file:///data/references/Homo_sapiens/GRCh38.primary_assembly.genome.fa.gz"
+  annotation:
+    url: "file:///data/references/Homo_sapiens/gencode.v49.primary_assembly.annotation.gtf.gz"
+
+If a file is not gzipped, add ``postprocess: "lib.utils.gzipped"``. See
+:ref:`ref-config-genome`.
+
+.. _howto-share-references-directory:
+
+Share a references directory
+----------------------------
+
+By default each workflow builds its references in its own :file:`references`
+directory (see :ref:`decisions-references` for why). To reuse one across
+workflows, set the ``references`` key to the same directory in each config:
+
+.. code-block:: yaml
+
+  references: "/data/references/Homo_sapiens/GENCODE_v49"
+
+File names inside the directory are generic (``genome.fa.gz``,
+``annotation.gtf.gz``, ``star/``), so use one directory per organism,
+assembly/annotation version, and aligner versions. Pointing two different
+genomes at the same directory overwrites the files.
