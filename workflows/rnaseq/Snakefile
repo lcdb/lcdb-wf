@@ -33,6 +33,9 @@ rule all:
         "data/rnaseq_aggregation/multiqc.html",
         f"{REFERENCES}/annotation.mapping.tsv.gz",
 
+        # the lambdas let us defer evaluation until the bigwig rules are defined
+        lambda wc: expand(rules.bigwig_pos.output, sample=SAMPLES),
+        lambda wc: expand(rules.bigwig_neg.output, sample=SAMPLES),
 
 rule symlinks:
     input:
@@ -444,14 +447,8 @@ rule star:
             "--alignIntronMax 1000000 "  # max intron length
             "--alignMatesGapMax 1000000 "  # max distance between mates
             "--outSAMunmapped None "  # do not report aligned reads in output
-            "2> {log} "
+            "2> {log.stderr} "
         )
-        # move various hard-coded log files to log directory
-        logfiles = expand(
-            prefix + "{ext}",
-            ext=["Log.progress.out", "Log.out", "Log.final.out", "Log.std.out"],
-        )
-        shell("mkdir -p {outdir}/star_logs && mv {logfiles} {outdir}/star_logs")
 
 
 rule rRNA:
@@ -878,8 +875,6 @@ rule multiqc:
             expand(rules.samtools_idxstats.output, sample=SAMPLES),
             expand(rules.rseqc_infer_experiment.output, sample=SAMPLES),
             expand(rules.rseqc_read_distribution.output, sample=SAMPLES),
-            expand(rules.bigwig_pos.output, sample=SAMPLES),
-            expand(rules.bigwig_neg.output, sample=SAMPLES),
             rules.rrna_libsizes_table.output,
             rules.featurecounts.output.summary,
         ),
