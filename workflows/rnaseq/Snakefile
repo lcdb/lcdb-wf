@@ -24,7 +24,7 @@ wildcard_constraints:
 
 
 localrules:
-    symlinks,
+    symlink_fastqs,
     symlink_targets,
 
 
@@ -37,7 +37,8 @@ rule all:
         lambda wc: expand(rules.bigwig_pos.output, sample=SAMPLES),
         lambda wc: expand(rules.bigwig_neg.output, sample=SAMPLES),
 
-rule symlinks:
+
+rule symlink_fastqs:
     input:
         lambda wc: (
             sampletable.loc[wc.sample, ["orig_filename", "orig_filename_R2"]]
