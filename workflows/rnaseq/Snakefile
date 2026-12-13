@@ -1,5 +1,7 @@
 import sys
 import os
+import shutil
+import tempfile
 import yaml
 import pandas as pd
 
@@ -176,12 +178,14 @@ rule star_index:
     output:
         f"{REFERENCES}/star/Genome",
     log:
-        f"{REFERENCES}/logs/star.log",
+        star=f"{REFERENCES}/star/Log.out",
+        stdout=f"{REFERENCES}/logs/star.log",
     threads: 8
     resources:
         mem="64g",
         runtime="8h",
     run:
+        # If we're running this rule, clean up any prior output
         genomedir = os.path.dirname(output[0])
         shell("rm -r {genomedir}")
         shell("mkdir -p {genomedir}")
@@ -190,21 +194,19 @@ rule star_index:
             "--runMode genomeGenerate "
             "--runThreadN {threads} "
             "--genomeDir {genomedir} "
+            # Logs will be written here as well
+            "--outFileNamePrefix {genomedir}/ "
             "--genomeFastaFiles {input.fasta} "
-            # NOTE: GTF is optional but highly recommended by STAR docs
+            # GTF is optional but highly recommended by STAR docs
             "--sjdbGTFfile {input.gtf} "
-            # NOTE: STAR docs say that 100 should work well.
+            # STAR docs say that 100 should work well.
             "--sjdbOverhang 100 "
-            # NOTE: for small genomes, may need to scale this down to
+            # For small genomes, may need to scale this down to
             # min(14, log2(GenomeLength) / 2 - 1)
             # --genomeSAindexNbases 14
-            "&> {log}"
+            "&> {log.stdout}"
         )
-        # STAR writes a hard-coded Log.out file to the current working
-        # directory. So put that on the end of the log file for the rule and
-        # then clean up.
-        shell("cat {genomedir}/Log.out >> {log} && rm {genomedir}/Log.out")
-        shell("ln -s {input.fasta} {genomedir}")
+        shell("ln -s -r {input.fasta} {genomedir}")
 
 
 rule transcriptome_fasta:
@@ -332,7 +334,7 @@ rule cutadapt:
             "data/rnaseq_samples/{{sample}}/{{sample}}_R{n}.cutadapt.fastq.gz", n=n
         ),
     log:
-        "data/rnaseq_samples/{sample}/{sample}_cutadapt.fastq.gz.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
     threads: 6
     resources:
         mem="2g",
@@ -374,7 +376,7 @@ rule fastqc:
         html="data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.html",
         zip="data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.zip",
     log:
-        "data/rnaseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}{suffix}_fastqc.log",
     threads: 4
     resources:
         mem="8g",
@@ -411,7 +413,11 @@ rule star:
             "data/rnaseq_samples/{sample}/{sample}.cutadapt.star.SJ.out.tab"
         ),
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.log",
+        star="data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.star.Log.out",
+        stderr="data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.bam.log",
+        progress="data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.star.Log.progress.out",
+        final="data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.star.Log.final.out",
+        std="data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.star.Log.std.out",
     threads: 16
     resources:
         mem="64g",
@@ -419,37 +425,42 @@ rule star:
         disk="80g",
     run:
         genomedir = os.path.dirname(input.index[0])
-        outdir = os.path.dirname(output[0])
-        prefix = output.bam.replace(".bam", ".star.")
-        if os.getenv("TMPDIR"):
-            tmpdir_arg = "--outTmpDir $TMPDIR/star "
-        else:
-            tmpdir_arg = ""
-        shell(
-            "STAR "
-            "--runThreadN {threads} "
-            "--genomeDir {genomedir} "
-            "--readFilesIn {input.fastq} "
-            "--readFilesCommand zcat "
-            "--outFileNamePrefix {prefix} "
-            "{tmpdir_arg} "
-            "--outSAMtype BAM SortedByCoordinate "
-            "--outStd BAM_SortedByCoordinate > {output.bam} "
-            # NOTE: The STAR docs indicate that the following parameters are
-            # standard options for ENCODE long-RNA-seq pipeline.  Comments are from
-            # the STAR docs.
-            "--outFilterType BySJout "  # reduces number of spurious junctions
-            "--outFilterMultimapNmax 20 "  # if more than this many multimappers, consider unmapped
-            "--alignSJoverhangMin 8 "  # min overhang for unannotated junctions
-            "--alignSJDBoverhangMin 1 "  # min overhang for annotated junctions
-            "--outFilterMismatchNmax 999 "  # max mismatches per pair
-            "--outFilterMismatchNoverReadLmax 0.04 "  # max mismatches per pair relative to read length
-            "--alignIntronMin 20 "  # min intron length
-            "--alignIntronMax 1000000 "  # max intron length
-            "--alignMatesGapMax 1000000 "  # max distance between mates
-            "--outSAMunmapped None "  # do not report aligned reads in output
-            "2> {log.stderr} "
-        )
+        # Have STAR write its logs directly in the logs dir
+        prefix = log.star.replace("Log.out", "")
+        # Per-job tempfile so we don't clobber simultaneous runs
+        tmpbase = tempfile.mkdtemp(dir=resources.tmpdir)
+        try:
+            shell(
+                "STAR "
+                "--runThreadN {threads} "
+                "--genomeDir {genomedir} "
+                "--readFilesIn {input.fastq} "
+                "--readFilesCommand zcat "
+                "--outFileNamePrefix {prefix} "
+                "--outTmpDir {tmpbase}/STARtmp "
+                "--outSAMtype BAM SortedByCoordinate "
+                "--outStd BAM_SortedByCoordinate > {output.bam} "
+                # NOTE: The STAR docs indicate that the following parameters are
+                # standard options for ENCODE long-RNA-seq pipeline.  Comments are from
+                # the STAR docs.
+                "--outFilterType BySJout "  # reduces number of spurious junctions
+                "--outFilterMultimapNmax 20 "  # if more than this many multimappers, consider unmapped
+                "--alignSJoverhangMin 8 "  # min overhang for unannotated junctions
+                "--alignSJDBoverhangMin 1 "  # min overhang for annotated junctions
+                "--outFilterMismatchNmax 999 "  # max mismatches per pair
+                "--outFilterMismatchNoverReadLmax 0.04 "  # max mismatches per pair relative to read length
+                "--alignIntronMin 20 "  # min intron length
+                "--alignIntronMax 1000000 "  # max intron length
+                "--alignMatesGapMax 1000000 "  # max distance between mates
+                "--outSAMunmapped None "  # do not report aligned reads in output
+                "2> {log.stderr} "
+            )
+        finally:
+            shutil.rmtree(tmpbase, ignore_errors=True)
+
+        # --outFileNamePrefix puts the logs nicely in place, but that means
+        # SJ.out.tab goes there too. Move it back outside the logs dir.
+        shell("mv {prefix}SJ.out.tab {output.sjout}")
 
 
 rule rRNA:
@@ -459,7 +470,7 @@ rule rRNA:
     output:
         bam=temporary("data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam"),
     log:
-        "data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.rrna.bam.log",
     threads: 6
     resources:
         mem="2g",
@@ -529,7 +540,7 @@ rule markduplicates:
         bam="data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam",
         metrics="data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.metrics",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.markdups.bam.log",
     threads: 1
     resources:
         mem="32g",
@@ -636,7 +647,7 @@ rule collectrnaseqmetrics:
     output:
         metrics="data/rnaseq_samples/{sample}/{sample}.collectrnaseqmetrics.metrics",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.collectrnaseqmetrics.metrics.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.collectrnaseqmetrics.metrics.log",
     threads: 1
     resources:
         mem="32g",
@@ -669,7 +680,7 @@ rule preseq:
     output:
         "data/rnaseq_samples/{sample}/{sample}_preseq_c_curve.txt",
     log:
-        "data/rnaseq_samples/{sample}/{sample}_preseq_c_curve.txt.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}_preseq_c_curve.txt.log",
     threads: 1
     resources:
         mem="1g",
@@ -685,7 +696,7 @@ rule salmon:
     output:
         "data/rnaseq_samples/{sample}/{sample}.salmon/quant.sf",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.salmon/quant.sf.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.salmon.quant.sf.log",
     threads: 6
     resources:
         mem="32g",
@@ -718,7 +729,7 @@ rule rseqc_infer_experiment:
     output:
         "data/rnaseq_samples/{sample}/rseqc/{sample}_infer_experiment.txt",
     log:
-        "data/rnaseq_samples/{sample}/rseqc/{sample}_infer_experiment.txt.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}_infer_experiment.txt.log",
     resources:
         mem="2g",
         runtime="2h",
@@ -733,7 +744,7 @@ rule rseqc_read_distribution:
     output:
         "data/rnaseq_samples/{sample}/rseqc/{sample}_read_distribution.txt",
     log:
-        "data/rnaseq_samples/{sample}/rseqc/{sample}_read_distribution.txt.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}_read_distribution.txt.log",
     resources:
         mem="2g",
         runtime="2h",
@@ -748,7 +759,7 @@ rule samtools_idxstats:
     output:
         "data/rnaseq_samples/{sample}/idxstat_{sample}.txt",
     log:
-        "data/rnaseq_samples/{sample}/idxstat_{sample}.txt.log",
+        "data/rnaseq_samples/{sample}/logs/idxstat_{sample}.txt.log",
     resources:
         mem="16g",
         runtime="2h",
@@ -763,7 +774,7 @@ rule samtools_flagstat:
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.flagstat",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.flagstat.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.markdups.bam.flagstat.log",
     resources:
         mem="8g",
         runtime="2h",
@@ -778,7 +789,7 @@ rule samtools_stats:
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.stats",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.markdups.bam.stats.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.markdups.bam.stats.log",
     resources:
         mem="8g",
         runtime="2h",
@@ -793,7 +804,7 @@ rule bigwig_neg:
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.neg.bigwig",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.neg.bigwig.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.bam.neg.bigwig.log",
     threads: 8
     resources:
         mem="16g",
@@ -825,7 +836,7 @@ rule bigwig_pos:
     output:
         "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.pos.bigwig",
     log:
-        "data/rnaseq_samples/{sample}/{sample}.cutadapt.bam.pos.bigwig.log",
+        "data/rnaseq_samples/{sample}/logs/{sample}.cutadapt.bam.pos.bigwig.log",
     threads: 8
     resources:
         mem="16g",
@@ -878,6 +889,8 @@ rule multiqc:
             expand(rules.rseqc_read_distribution.output, sample=SAMPLES),
             rules.rrna_libsizes_table.output,
             rules.featurecounts.output.summary,
+            expand(rules.cutadapt.log, sample=SAMPLES),
+            expand(rules.star.log.final, sample=SAMPLES),
         ),
         config="config/multiqc_config.yaml",
     output:
