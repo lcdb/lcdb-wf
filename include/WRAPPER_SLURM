@@ -43,6 +43,7 @@ fi
     --directory $PWD \
     --keep-going \
     --rerun-incomplete \
+    --show-failed-logs \
     --jobname "s.{rulename}.{jobid}.sh" \
     --use-conda \
     --configfile config/config.yaml \
