@@ -107,7 +107,7 @@ if (univ_option == "exclude_zero_in_all") {
 ```
 
 
-```{r enrich, cache=TRUE, eval=config$toggle$functional_enrichment, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=list(dds_list, result_dds=lapply(res_list, function(x) x$dds)}
+```{r enrich, cache=TRUE, eval=config$toggle$functional_enrichment, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=list(dds_list, result_dds=lapply(res_list, function(x) x$dds))}
 enrich_list <- lcdbwf:::run_enricher(
   res_list = res_list,
   ontology_list = ontology_list,

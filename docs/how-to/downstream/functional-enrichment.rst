@@ -41,6 +41,30 @@ Steps
 
 2. Choose which genes to test:
 
+   The default method is ``kind: "OR"``. For ranked gene set enrichment, set
+   ``kind: "GSEA"`` and ``directions: [changed]`` under
+   ``functional_enrichment``. GSEA ranks all finite scores and reports
+   positive and negative normalized enrichment scores in one result. It
+   ignores ``alpha``, ``lfc_thresh``, ``qvalueCutoff`` and the background
+   option in step 3.
+
+   Leave ``ranking_column: null`` to rank by the final signed ``stat`` column
+   when present, reflecting the test reported in the final results. Some
+   shrinkage methods remove ``stat``, in which case GSEA falls back to
+   a default of ``wald_stat``, the original statistic preserved by
+   ``make_results()`` before shrinkage. To always use the original test, set
+   ``ranking_column: wald_stat``; to prioritize effect size, set
+   ``ranking_column: log2FoldChange`` (using shrunken effects when available).
+
+   Each GSEA result records the resolved column in
+   ``result@params$ranking_column``, including when selected automatically.
+
+   For LRT, the statistic is unsigned and we set LRT log2 fold changes to 0 by
+   convention. You could provide a custom column, or use overrepresentation
+   (OR) instead of GSEA.
+
+   For overrepresentation:
+
    - ``main: alpha`` and ``main: lfc_thresh`` set the adjusted p-value and
      log2 fold change cutoffs (:ref:`ref-config-downstream-main`).
    - ``functional_enrichment: directions`` selects ``up``, ``down`` and/or

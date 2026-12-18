@@ -1,15 +1,33 @@
 #' Function to run enrichment on a res_list
 #'
 #' @param res_list list of DESeq2 results objects
-#' @param config Config object
+#' @param config Config object. `functional_enrichment$kind` selects one of
+#'   "OR" (default) or "GSEA". GSEA only allows "changed" as a directions.
+#'   `functional_enrichment$ranking_column` optionally selects a numeric
+#'   results column for GSEA. By default, use the final `stat`, falling back to
+#'   `wald_stat` (which is preserved from the original test). LRT results need
+#'   an explicit custom ranking, since their Wald stat is unsigned and LFC is
+#'   set to zero by convention. The column used here will be recorded in the
+#'   GSEA result's `params$ranking_column`.
 #' @param cores Number of cores to run it on
 #' @param sep Character to separate res_list names
 #' @param universe_list List of vectors for background genes, or NULL to use
 #'                      default of "all annotated genes in database" as
-#'                      background
-#' @return nested list of enrichResult objects
+#'                      background. Used only for OR, not GSEA.
+#' @return nested list of enrichResult or gseaResult objects
 run_enricher <- function(res_list, ontology_list, config,
                          cores=1, sep='*', universe_list=NULL){
+    kind <- unlist(config$functional_enrichment$kind, use.names=FALSE)
+    if (is.null(kind)) kind <- "OR" # Backward compatibility with older configs not listing "kind"
+    if (length(kind) != 1L || is.na(kind) || !kind %in% c("OR", "GSEA")) {
+        stop("functional_enrichment$kind must select exactly one of OR or GSEA")
+    }
+    if (kind == "GSEA" &&
+        !identical(unlist(config$functional_enrichment$directions,
+                          use.names=FALSE), "changed")) {
+        stop("GSEA requires functional_enrichment$directions to be 'changed'")
+    }
+
     # This function supports running in parallel which works best with a flat
     # list; however for organizational purposese we want a nested structure. So
     # we convert between the two by collapsing nested keys for flat list, and
@@ -27,6 +45,7 @@ run_enricher <- function(res_list, ontology_list, config,
     if (!is.null(universe_list)) {
         if (!is.list(universe_list) || 
             is.null(names(universe_list)) ||
+            anyDuplicated(names(universe_list)) ||
             !setequal(names(universe_list), names(res_list))) {
         stop("universe_list names must match those of res_list")
         }
@@ -58,6 +77,7 @@ run_enricher <- function(res_list, ontology_list, config,
               TERM2GENE=ontology_list[['term2gene']][[ont]],
               TERM2NAME=ontology_list[['term2name']][[ont]],
               config=config,
+              kind=kind,
               universe=universe_list[[name]]
             )
             enrich_res
@@ -132,10 +152,76 @@ make_enrichment_backgrounds <- function(res_list, dds_list) {
 nonzero_genes <- function(dds) {
     # Extract raw count matrix
     counts <- DESeq2::counts(dds, normalized=FALSE)
-    # Subset rows where rowsums are greater than zero
-    counts <- counts[rowSums(counts) > 0,]
-    # Return gene IDs
-    return(rownames(counts))
+
+    # Subset IDs directly to preserve things like character(0) or single-gene
+    # results.
+    return(rownames(counts)[rowSums(counts) > 0])
+}
+
+# Keep track of the ranking column we use so we can record it in the results
+gsea_ranking_column <- function(res, config) {
+  result <- res$res
+  meta <- list()
+  is_lrt <- FALSE
+  if (is(result, "DESeqResults")) {
+    meta <- S4Vectors::metadata(result)
+    # Also recognize older saved results that relied on grepping the
+    # description
+    descriptions <- S4Vectors::mcols(result)$description
+    is_lrt <- identical(meta$test, "LRT") ||
+      any(grepl("LRT|likelihood ratio", descriptions, ignore.case=TRUE))
+  }
+
+  column <- config$functional_enrichment$ranking_column
+  if (!is.null(column) &&
+      (!is.character(column) || length(column) != 1L ||
+       is.na(column) || !nzchar(column))) {
+    stop("functional_enrichment$ranking_column must be a single column name")
+  }
+  if (is_lrt &&
+      (is.null(column) || column %in% c("stat", "wald_stat", "log2FoldChange"))) {
+    stop("GSEA on LRT results requires an explicit custom ranking_column; ",
+         "LRT stat is unsigned and log2FoldChange is not the omnibus effect. ",
+         "Use a separate Wald contrast for directional GSEA, supply a ",
+         "custom ranking column, or switch to OR instead of GSEA.")
+  }
+  if (is.null(column)) {
+    if ("stat" %in% colnames(result)) {
+      column <- "stat"
+    } else if ("wald_stat" %in% colnames(result)) {
+      column <- "wald_stat"
+    } else {
+      stop("No stat or preserved wald_stat for GSEA. ",
+           "Re-run make_results() or explicitly select ranking_column.")
+    }
+  }
+  if (!column %in% colnames(result)) {
+    stop("GSEA ranking column '", column, "' is missing. ",
+         "Re-run make_results() to preserve Wald statistics, or select ",
+         "functional_enrichment$ranking_column explicitly.")
+  }
+  column
+}
+
+# Build a GSEA ranking
+gsea_ranked_genes <- function(res, config) {
+  column <- gsea_ranking_column(res, config)
+  result <- res$res
+  genes <- result[[column]]
+  if (!is.numeric(genes)) {
+    stop("GSEA ranking column '", column, "' must be numeric")
+  }
+  ids <- rownames(result)
+  if (is.null(ids) || anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
+    stop("GSEA requires non-empty, unique gene IDs in result rownames")
+  }
+  names(genes) <- ids
+  genes <- genes[is.finite(genes)]
+  if (length(genes) < 2L || length(unique(genes)) < 2L) {
+    stop("GSEA requires at least two distinct finite ranking values; ",
+         "the ranking is empty, too short, or all tied")
+  }
+  sort(genes, decreasing=TRUE)
 }
 
 #' All-in-one enrichment function.
@@ -148,13 +234,17 @@ nonzero_genes <- function(dds) {
 #'   It is assumed that the gene names are the same format as those in
 #'   rownames(res).
 #' @param TERM2NAME A data.frame, first column GO ID, second column description.
-#' @param config Config object. pvalueCutoff and qvalueCutoff will be taken from here.
+#' @param config Config object. Cutoffs and optional GSEA `ranking_column`
+#'   are taken from `functional_enrichment` section of the config. GSEA
+#'   defaults to ranking by `stat`, falling back to preserved `wald_stat` if
+#'   that doesn't exist. The resolved column is recorded in the result's
+#'   `params$ranking_column`.
 #' @param direction One of "up", "down", or "changed". Will use alpha and
-#'   lfc_thresh from the config.
+#'   lfc_thresh from the config. Must be "changed" if kind is GSEA.
 #' @param kind One of "OR" for overrepresentation or "GSEA" for gene set
 #'   enrichment analysis.
 #' @param universe background genes. If missing, all genes listed in the database 
-#'   (e.g. TERM2GENE table) will be used as background. 
+#'   (e.g. TERM2GENE table) will be used as background. Ignored for GSEA.
 #' @param ... Additional arguments are passed on to enricher() for kind="OR" or
 #'   GSEA() for kind="GSEA".
 #'
@@ -186,19 +276,20 @@ enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction, kind='OR',
       ...
     )
   } else if (kind == "GSEA"){
-    genes <- res$res$log2FoldChange
-    names(genes) <- rownames(res$res)
-    genes <- genes[!is.na(genes)]
-    genes <- genes[order(genes, decreasing=TRUE)]
+    genes <- gsea_ranked_genes(res, config)
 
     e <- clusterProfiler::GSEA(
       genes,
       TERM2GENE=TERM2GENE,
       TERM2NAME=TERM2NAME,
       pvalueCutoff=config$functional_enrichment$pvalueCutoff,
-      universe=universe,
       ...
     )
+
+    # Store the ranking column in the results
+    if (!is.null(e)) {
+      e@params$ranking_column <- gsea_ranking_column(res, config)
+    }
 
   } else {
     stop(paste0("Don't know how to handle enrichment type '", kind, "'."))

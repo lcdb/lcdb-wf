@@ -261,29 +261,41 @@ not covered here.
    * - ``kind``
      - list of strings
      - ``["OR"]``
-     - Currently not used; overrepresentation (``OR``) is always run.
+     - Select exactly one method: ``OR`` (overrepresentation) or ``GSEA``
+       (ranked gene set enrichment). Missing settings default to ``OR``.
    * - ``directions``
      - list of strings
      - ``[up, down, changed]``
      - Which sets of significant genes to test. ``up``: padj < ``alpha`` and
        log2FC > ``lfc_thresh``; ``down``: log2FC < −``lfc_thresh``;
-       ``changed``: either.
+       ``changed``: either. For GSEA, must be ``[changed]``; all finite
+       ranking scores are used, without significance or fold-change filtering.
+   * - ``ranking_column``
+     - string or null
+     - ``null``
+     - GSEA only. Automatically uses final ``stat`` when present, falling back
+       to ``wald_stat`` (the original signed Wald statistic preserved before
+       shrinkage by ``make_results()``). The column used for ranking is stored
+       in each GSEA result's ``params$ranking_column``. Detected LRT results
+       require an explicit custom column, not ``stat``, ``wald_stat`` or
+       ``log2FoldChange``. Empty/all-tied rankings are rejected.
    * - ``pvalueCutoff``
      - number
      - ``1``
-     - Passed to ``clusterProfiler::enricher()``; terms above it are not
-       reported.
+     - Passed to ``clusterProfiler::enricher()`` or ``clusterProfiler::GSEA()``;
+       terms above it are not reported.
    * - ``qvalueCutoff``
      - number
      - ``1``
-     - Same, for the q-value.
+     - Same, for the q-value (``OR`` only).
    * - ``limit_background_genes``
      - string
      - ``"exclude_zero_in_all"``
      - Background (``universe``) for enrichment. ``exclude_zero_in_all``:
        genes with a non-zero raw count in at least one sample of the dds.
        ``no_filter``: all genes in the annotation; set ``universe_list`` in
-       the Rmd to supply your own.
+       the Rmd to supply your own. Applies only to ``OR``; GSEA uses the
+       ranked gene list, not a separate background.
 
 .. seealso::
 

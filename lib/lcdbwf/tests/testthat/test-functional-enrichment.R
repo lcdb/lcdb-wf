@@ -55,8 +55,8 @@ enricher_probe <- function() {
   run <- run_enricher
   env <- new.env(parent=environment(run))
   env$enrich_test <- function(res, direction, TERM2GENE, TERM2NAME,
-                             config, universe) {
-    list(universe=universe)
+                             config, universe, kind) {
+    list(universe=universe, kind=kind)
   }
   environment(run) <- env
   run
