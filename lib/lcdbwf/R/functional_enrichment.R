@@ -4,11 +4,12 @@
 #' @param config Config object
 #' @param cores Number of cores to run it on
 #' @param sep Character to separate res_list names
-#' @param universe_list List of vectors for background genes
-#'
+#' @param universe_list List of vectors for background genes, or NULL to use
+#'                      default of "all annotated genes in database" as
+#'                      background
 #' @return nested list of enrichResult objects
 run_enricher <- function(res_list, ontology_list, config,
-                         cores=1, sep='*', universe_list=universe_list){
+                         cores=1, sep='*', universe_list=NULL){
     # This function supports running in parallel which works best with a flat
     # list; however for organizational purposese we want a nested structure. So
     # we convert between the two by collapsing nested keys for flat list, and
@@ -21,6 +22,19 @@ run_enricher <- function(res_list, ontology_list, config,
                     sep, "'. Try running lcdbwf::run_enricher ",
                     "with a different 'sep' parameter."))
     }
+
+    # If universe is a list, make sure it has the same entries as res_list
+    if (!is.null(universe_list)) {
+        if (!is.list(universe_list) || 
+            is.null(names(universe_list)) ||
+            !setequal(names(universe_list), names(res_list))) {
+        stop("universe_list names must match those of res_list")
+        }
+        if (any(vapply(universe_list, is.null, logical(1)))){
+            stop("universe_list values cannot be NULL")
+        }
+    }
+
 
     # Collapse names of nested res_list & ontologies
     # These will be used as keys to create a flat list structure
@@ -88,6 +102,27 @@ collapse_names <- function(res_list, config, sep='*'){
     return(names)
 }
 
+
+#' Build contrast-specific enrichment backgrounds
+#'
+#' @param res_list Named list of results, each containing a `dds` key identifying
+#'   its source object in `dds_list`.
+#' @param dds_list Named list of DESeqDataSet objects.
+#'
+#' @return A list of gene ID vectors named by contrast, containing genes with
+#'   non-zero raw counts in at least one sample of the source object.
+make_enrichment_backgrounds <- function(res_list, dds_list) {
+    universe_list <- lapply(names(res_list), function(name) {
+        dds_name <- res_list[[name]]$dds
+        if (!is.character(dds_name) || length(dds_name) != 1L ||
+            is.na(dds_name) || !dds_name %in% names(dds_list)) {
+            stop("Invalid source dds for contrast: ", name)
+        }
+        nonzero_genes(dds_list[[dds_name]])
+    })
+    names(universe_list) <- names(res_list)
+    universe_list
+}
 
 #' Function to retrieve genes with non-zero raw counts in one or more samples
 #'
