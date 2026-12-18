@@ -1,7 +1,7 @@
 .. _tut-rnaseq-downstream:
 
-Your first differential expression analysis
-===========================================
+Example downstream RNA-seq analysis
+===================================
 
 In this tutorial you'll take the counts from :ref:`tut-first-rnaseq-run`,
 render the downstream R Markdown report, add a contrast of your own, and run

@@ -1,41 +1,29 @@
 lcdb-wf
 =======
 
-``lcdb-wf`` is a collection of `Snakemake <https://snakemake.readthedocs.io>`_
+``lcdb-wf`` ("LCDB workflows") is a collection of `Snakemake <https://snakemake.readthedocs.io>`_
 workflows for high-throughput sequencing analysis:
 
-- **RNA-seq**: trimming, STAR alignment, featureCounts and Salmon
+- **Bulk RNA-seq**: trimming, STAR alignment, featureCounts and Salmon
   quantification, extensive QC, and R Markdown downstream analysis
   (differential expression, enrichment, gene patterns).
+
 - **ChIP-seq** (and CUT&RUN, CUT&Tag, ATAC-seq): trimming, Bowtie2 alignment,
   bigWigs, and multiple configurable peak-calling runs per sample.
-- **References**: reference genomes and annotations are described in config and
-  built by the workflows, so they are reproducible and shared across projects.
 
-Only Linux is supported. Each workflow is *deployed* into its own analysis
-directory, so the code you run is a copy that you can customize and keep with
-your project.
+- **References**: reference genomes and annotations support arbitrary
+  customization with many model organisms pre-configured.
 
-Where to start
---------------
+For straightforward studies, these workflows work as-is. But they have been designed to support complex experiments requiring customization. For example:
 
-.. list-table::
-   :widths: 25 75
+- integrative transcriptome and chromatin binding across multiple conditions
+- multi-factor RNA-seq experiments with a large number of contrasts
+- optimization of peak-calling by comparing multiple runs with different
+  parameters
 
-   * - New to lcdb-wf
-     - Do :doc:`tutorials/first-rnaseq-run` or
-       :doc:`tutorials/first-chipseq-run`. Each takes you from a clone to
-       results using a small example dataset.
-   * - Setting up your own project
-     - :doc:`how-to/deploy`, then :doc:`how-to/make-sampletable` and
-       :doc:`how-to/configure-references`.
-   * - Something is not working
-     - :doc:`how-to/troubleshooting`.
-   * - Upgrading from v1.x
-     - :doc:`how-to/migrate-to-v2`.
+Each workflow is *deployed* into its own analysis directory, allowing you to
+customize as needed for each project.
 
-How the documentation is organized
-----------------------------------
 
 :doc:`tutorials/index`
     Learn by doing: guided first runs.

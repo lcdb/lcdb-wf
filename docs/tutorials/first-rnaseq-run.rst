@@ -1,17 +1,18 @@
 .. _tut-first-rnaseq-run:
 
-Your first RNA-seq run
-======================
+Example RNA-seq run
+===================
 
-In this tutorial you'll deploy lcdb-wf into a new project directory, run the
-RNA-seq workflow on a small example dataset, and look at the results. It runs
-on a single Linux machine; no cluster is needed.
+Here we'll deploy lcdb-wf into a new project directory, run the RNA-seq
+workflow on a small example dataset, and look at the results. It runs on
+a single Linux machine.
 
 The example data are six single-end *Drosophila* RNA-seq samples, three from
 wing and three from haltere tissue, subsampled to a small part of the dm6
 genome so that everything runs in minutes. They come from the `lcdb-test-data
 <https://github.com/lcdb/lcdb-test-data>`_ repository, the same data used by
-lcdb-wf's automated tests.
+lcdb-wf's automated tests, and are from `GEO accession GSE205353
+<https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE205353>`_.
 
 What you need
 -------------

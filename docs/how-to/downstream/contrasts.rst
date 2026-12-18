@@ -131,9 +131,9 @@ groupIIB``, and each contrast is a vector of four weights:
    * - IA vs IB (genotype, within condition I)
      - ``c(1, -1, 0, 0)``
    * - A vs B (genotype, ignoring condition)
-     - ``c(1, -1, 1, -1)``
+     - ``c(.5, -.5, .5, -.5)``
    * - I vs II (condition, ignoring genotype)
-     - ``c(1, 1, -1, -1)``
+     - ``c(.5, .5, -.5, -.5)``
    * - Interaction, (IA − IB) − (IIA − IIB)
      - ``c(1, -1, -1, 1)``
 

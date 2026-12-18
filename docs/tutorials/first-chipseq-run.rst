@@ -1,7 +1,7 @@
 .. _tut-first-chipseq-run:
 
-Your first ChIP-seq run
-=======================
+Example ChIP-seq run
+====================
 
 In this tutorial you'll run the ChIP-seq workflow on a small example dataset,
 look at the peak calls, add a peak-calling run, and build a track hub. It runs

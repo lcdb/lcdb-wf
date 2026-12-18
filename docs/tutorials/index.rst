@@ -3,14 +3,14 @@
 Tutorials
 =========
 
-Guided lessons for a first run of lcdb-wf. Each one runs locally on a small
-example dataset, with no cluster needed. Start with the RNA-seq or ChIP-seq
-run; the differential expression tutorial continues from the RNA-seq one.
+These examples run on a small example dataset and can be run on a single
+machine. Use them to get familiar with the moving parts before proceeding to
+your own full-size datasets.
+
 
 .. toctree::
    :maxdepth: 1
 
    first-rnaseq-run
-   first-chipseq-run
    rnaseq-downstream
-   getting-started
+   first-chipseq-run
