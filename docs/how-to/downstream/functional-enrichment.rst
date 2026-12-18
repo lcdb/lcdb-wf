@@ -70,6 +70,13 @@ Steps
    - ``functional_enrichment: directions`` selects ``up``, ``down`` and/or
      ``changed``.
 
+   If any contrast uses an LRT, set ``directions: [changed]``. LRT gene
+   selection uses only ``padj < main: alpha``, ignoring the fold-change
+   threshold and the zeroed fold changes. Directional LRT requests fail
+   explicitly rather than returning an empty gene set. Directions are
+   currently global, so mixed Wald/LRT runs use ``changed`` for every
+   contrast; Wald contrasts still apply their fold-change threshold.
+
 3. Choose the background (``limit_background_genes``). The default,
    ``exclude_zero_in_all``, uses genes with at least one read in the dds
    object behind each contrast. To supply your own, set it to ``no_filter``

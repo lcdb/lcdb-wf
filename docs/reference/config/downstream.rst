@@ -270,6 +270,10 @@ not covered here.
        log2FC > ``lfc_thresh``; ``down``: log2FC < −``lfc_thresh``;
        ``changed``: either. For GSEA, must be ``[changed]``; all finite
        ranking scores are used, without significance or fold-change filtering.
+       OR with any detected LRT contrast also requires ``[changed]``; LRT
+       genes are selected by adjusted p-value alone, ignoring ``lfc_thresh``.
+       This global direction setting applies to Wald contrasts in mixed runs
+       too, but their fold-change filtering remains unchanged.
    * - ``ranking_column``
      - string or null
      - ``null``

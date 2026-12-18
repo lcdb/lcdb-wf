@@ -88,9 +88,14 @@ build_results_tabs <- function(res_list, dds_list, config, text){
 }
 
 #' Check for LRT in a results object's metadata
-#' @param res_i DESeqResults object
-#' @return Boolean TRUE if results object's pvalues were provided by
-#' nBinomLRT and FALSE if the Wald test was used.
+#' @param res_i DESeqResults object, or a data.frame without test provenance.
+#' @return TRUE for detected LRT results, FALSE otherwise.
 check_LRT <- function(res_i) {
-  mcols_desc <- grepl('LRT', S4Vectors::mcols(res_i)$description[9])
+  if (!is(res_i, "DESeqResults")) return(FALSE)
+  test <- S4Vectors::metadata(res_i)$test
+  if (identical(test, "LRT")) return(TRUE)
+  if (identical(test, "Wald")) return(FALSE)
+  descriptions <- S4Vectors::mcols(res_i)$description
+  # Backwards compatibility from before metadata$test was recorded
+  any(grepl("LRT|likelihood ratio", descriptions, ignore.case=TRUE))
 }

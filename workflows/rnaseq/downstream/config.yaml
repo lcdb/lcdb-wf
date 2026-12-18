@@ -240,7 +240,9 @@ functional_enrichment:
   # for directional GSEA. Empty/all-tied rankings are rejected.
   ranking_column: null
 
-  # Options here are "up", "down" or "changed".
+  # Options here are "up", "down" or "changed". If any OR contrast uses an
+  # LRT, directions must be ["changed"]. LRT genes are selected by padj only,
+  # otherwise regular Wald contrasts keep their fold-change filtering
   directions:
     - "up"
     - "down"

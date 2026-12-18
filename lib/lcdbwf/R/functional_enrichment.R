@@ -6,9 +6,11 @@
 #'   `functional_enrichment$ranking_column` optionally selects a numeric
 #'   results column for GSEA. By default, use the final `stat`, falling back to
 #'   `wald_stat` (which is preserved from the original test). LRT results need
-#'   an explicit custom ranking, since their Wald stat is unsigned and LFC is
+#'   an explicit custom ranking, since their LRT stat is unsigned and LFC is
 #'   set to zero by convention. The column used here will be recorded in the
-#'   GSEA result's `params$ranking_column`.
+#'   GSEA result's `params$ranking_column`. OR with any LRT contrasts requires
+#'   `directions` to contain only "changed" and selects LRT genes by adjusted
+#'   p-value alone (ignoring the fold-change threshold).
 #' @param cores Number of cores to run it on
 #' @param sep Character to separate res_list names
 #' @param universe_list List of vectors for background genes, or NULL to use
@@ -26,6 +28,19 @@ run_enricher <- function(res_list, ontology_list, config,
         !identical(unlist(config$functional_enrichment$directions,
                           use.names=FALSE), "changed")) {
         stop("GSEA requires functional_enrichment$directions to be 'changed'")
+    }
+
+    # Until we support per-contrast functional enrichment, a single LRT
+    # requires using "changed" for *all* contrasts.
+    if (kind == "OR") {
+        is_lrt <- vapply(res_list, function(x) check_LRT(x$res), logical(1))
+        if (any(is_lrt) &&
+            !identical(unlist(config$functional_enrichment$directions,
+                              use.names=FALSE), "changed")) {
+            stop("OR with LRT results requires functional_enrichment$directions ",
+                 "to be 'changed'; LRT has no single direction. LRT contrasts: ",
+                 paste(names(res_list)[is_lrt], collapse=", "))
+        }
     }
 
     # This function supports running in parallel which works best with a flat
@@ -161,16 +176,7 @@ nonzero_genes <- function(dds) {
 # Keep track of the ranking column we use so we can record it in the results
 gsea_ranking_column <- function(res, config) {
   result <- res$res
-  meta <- list()
-  is_lrt <- FALSE
-  if (is(result, "DESeqResults")) {
-    meta <- S4Vectors::metadata(result)
-    # Also recognize older saved results that relied on grepping the
-    # description
-    descriptions <- S4Vectors::mcols(result)$description
-    is_lrt <- identical(meta$test, "LRT") ||
-      any(grepl("LRT|likelihood ratio", descriptions, ignore.case=TRUE))
-  }
+  is_lrt <- check_LRT(result)
 
   column <- config$functional_enrichment$ranking_column
   if (!is.null(column) &&
@@ -239,8 +245,10 @@ gsea_ranked_genes <- function(res, config) {
 #'   defaults to ranking by `stat`, falling back to preserved `wald_stat` if
 #'   that doesn't exist. The resolved column is recorded in the result's
 #'   `params$ranking_column`.
-#' @param direction One of "up", "down", or "changed". Will use alpha and
-#'   lfc_thresh from the config. Must be "changed" if kind is GSEA.
+#' @param direction One of "up", "down", or "changed". OR uses alpha and
+#'   lfc_thresh from the config for Wald results. Detected LRT results allow
+#'   only "changed"/"ch" and use adjusted p-values alone. Must be "changed" if
+#'   kind is GSEA.
 #' @param kind One of "OR" for overrepresentation or "GSEA" for gene set
 #'   enrichment analysis.
 #' @param universe background genes. If missing, all genes listed in the database 
