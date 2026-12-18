@@ -5,6 +5,9 @@
 
 #' Plot UpSet plots
 #'
+#' LRT contrasts are included only in the changed-gene comparisons; up/down
+#' comparisons use Wald contrasts only.
+#'
 #' @param res_list "reslist" object
 #' @param label_column When creating output files, use this column to label genes
 plot_upsets <- function(res_list, label_column=NULL, alpha=0.1, lfc_thresh=0){
@@ -18,9 +21,10 @@ plot_upsets <- function(res_list, label_column=NULL, alpha=0.1, lfc_thresh=0){
   sel.list <- lapply(
     res_list,
     function(x) {
+      is_lrt <- check_LRT(x$res)
       list(
-        up=lcdbwf:::get_sig(x$res, alpha=alpha, lfc_thresh=lfc_thresh, "up", return_type="rownames"),
-        down=lcdbwf:::get_sig(x$res, alpha=alpha, lfc_thresh=lfc_thresh, "down", return_type="rownames"),
+        up=if (is_lrt) character() else lcdbwf:::get_sig(x$res, alpha=alpha, lfc_thresh=lfc_thresh, "up", return_type="rownames"),
+        down=if (is_lrt) character() else lcdbwf:::get_sig(x$res, alpha=alpha, lfc_thresh=lfc_thresh, "down", return_type="rownames"),
         changed=lcdbwf:::get_sig(x$res, alpha=alpha, lfc_thresh=lfc_thresh, "changed", return_type="rownames")
       )
     }
@@ -40,7 +44,7 @@ plot_upsets <- function(res_list, label_column=NULL, alpha=0.1, lfc_thresh=0){
       )
 
       if (length(ll) <= 1){
-          lcdbwf:::mdcat('not enough contrasts with upregulated genes')
+          lcdbwf:::mdcat('not enough contrasts with ', sel.name, ' genes')
           next
       }
 
@@ -54,7 +58,7 @@ plot_upsets <- function(res_list, label_column=NULL, alpha=0.1, lfc_thresh=0){
         first_cols <- c(first_cols, label_column)
       }
 
-      sort_cols <- colnames(df) %>% setdiff(first_cols)
+      sort_cols <- colnames(upset.df) %>% setdiff(first_cols)
       upset.df <- upset.df %>%
           dplyr::relocate(!!!first_cols) %>%
           dplyr::arrange(!!!sort_cols)
