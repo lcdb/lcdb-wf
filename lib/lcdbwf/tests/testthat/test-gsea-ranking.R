@@ -12,18 +12,18 @@ test_that("automatic ranking prefers final stat and falls back to preserved Wald
   res$res$wald_stat <- c(-5, 1, 3)
   expect_identical(gsea_ranked_genes(res, list()), c(a=2, c=1, b=-4))
   # Explicit selection means exactly that column, regardless of the default.
-  config <- list(functional_enrichment=list(ranking_column="stat"))
+  config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column="stat"))))
   expect_identical(gsea_ranked_genes(res, config), c(a=2, c=1, b=-4))
-  config$functional_enrichment$ranking_column <- "wald_stat"
+  config$functional_enrichment$methods$GSEA$ranking_column <- "wald_stat"
   expect_identical(gsea_ranked_genes(res, config), c(c=3, b=1, a=-5))
   res$res$stat <- NULL
   expect_identical(gsea_ranked_genes(res, list()), c(c=3, b=1, a=-5))
-  config$functional_enrichment$ranking_column <- "stat"
+  config$functional_enrichment$methods$GSEA$ranking_column <- "stat"
   expect_error(gsea_ranked_genes(res, config), "ranking column 'stat' is missing")
-  config$functional_enrichment$ranking_column <- "log2FoldChange"
+  config$functional_enrichment$methods$GSEA$ranking_column <- "log2FoldChange"
   expect_identical(gsea_ranked_genes(res, config), c(b=2, c=1, a=-3))
   res$res$custom <- c(1, 3, -2)
-  config$functional_enrichment$ranking_column <- "custom"
+  config$functional_enrichment$methods$GSEA$ranking_column <- "custom"
   expect_identical(gsea_ranked_genes(res, config), c(b=3, a=1, c=-2))
 })
 
@@ -31,10 +31,10 @@ test_that("invalid or uninformative GSEA rankings fail clearly", {
   res <- ranking_fixture()
   for (column in list(NA_character_, character(), c("stat", "log2FoldChange"),
                       "", 1L, list("stat"))) {
-    config <- list(functional_enrichment=list(ranking_column=column))
+    config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column=column))))
     expect_error(gsea_ranked_genes(res, config), "single column name")
   }
-  config <- list(functional_enrichment=list(ranking_column="missing"))
+  config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column="missing"))))
   expect_error(gsea_ranked_genes(res, config), "ranking column 'missing' is missing")
   res$res$stat <- as.character(res$res$stat)
   expect_error(gsea_ranked_genes(res, list()), "must be numeric")
@@ -58,11 +58,11 @@ test_that("shrunken results use final stat when available and fail if both score
   expect_identical(gsea_ranked_genes(list(res=res), list()), c(a=2, c=1, b=-4))
   res$stat <- NULL
   expect_error(gsea_ranked_genes(list(res=res), list()), "No stat or preserved wald_stat")
-  config <- list(functional_enrichment=list(ranking_column="log2FoldChange"))
+  config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column="log2FoldChange"))))
   expect_identical(gsea_ranked_genes(list(res=res), config), c(b=2, c=1, a=-3))
 })
 
-test_that("LRT requires an explicit custom ranking rather than a built-in metric", {
+test_that("LRT rankings require an explicit column, including legacy results", {
   for (legacy in c(FALSE, TRUE)) {
     res <- ranking_deseq_result()
     if (legacy) {
@@ -70,15 +70,16 @@ test_that("LRT requires an explicit custom ranking rather than a built-in metric
     } else {
       S4Vectors::metadata(res)$test <- "LRT"
     }
-    for (column in list(NULL, "stat", "wald_stat", "log2FoldChange")) {
-      config <- list(functional_enrichment=list(ranking_column=column))
-      expect_error(gsea_ranked_genes(list(res=res), config),
-                   "LRT results requires an explicit custom ranking_column")
-    }
-    # A custom strategy must be supplied by the caller, not invented here.
     res$custom <- c(-2, 1, 3)
-    config <- list(functional_enrichment=list(ranking_column="custom"))
-    expect_identical(gsea_ranked_genes(list(res=res), config), c(c=3, b=1, a=-2))
+    expect_error(gsea_ranked_genes(list(res=res), list()), "explicit ranking_column")
+    for (column in c("stat", "log2FoldChange", "custom")) {
+      config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column=column))))
+      expected <- stats::setNames(res[[column]], rownames(res))
+      expect_identical(gsea_ranked_genes(list(res=res), config),
+                       sort(expected, decreasing=TRUE))
+    }
+    config$functional_enrichment$methods$GSEA$ranking_column <- "wald_stat"
+    expect_error(gsea_ranked_genes(list(res=res), config), "ranking column.*missing")
   }
 })
 
@@ -111,7 +112,7 @@ test_that("make_results preserves original signed Wald statistics through shrink
   expected <- stats::setNames(out$res$stat, rownames(out$res))
   expect_identical(gsea_ranked_genes(out, list()),
                    sort(expected[is.finite(expected)], decreasing=TRUE))
-  config <- list(functional_enrichment=list(ranking_column="wald_stat"))
+  config <- list(functional_enrichment=list(methods=list(GSEA=list(ranking_column="wald_stat"))))
   expected <- stats::setNames(out$res$wald_stat, rownames(out$res))
   expect_identical(gsea_ranked_genes(out, config),
                    sort(expected[is.finite(expected)], decreasing=TRUE))
@@ -123,5 +124,5 @@ test_that("make_results preserves original signed Wald statistics through shrink
   )
   expect_identical(S4Vectors::metadata(out$res)$test, "LRT")
   expect_false("wald_stat" %in% colnames(out$res))
-  expect_error(gsea_ranked_genes(out, list()), "LRT results requires")
+  expect_error(gsea_ranked_genes(out, list()), "explicit ranking_column")
 })
