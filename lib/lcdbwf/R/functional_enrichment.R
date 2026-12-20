@@ -1,93 +1,171 @@
-#' Function to run enrichment on a res_list
+#' Return the directions to test for one enrichment method.
 #'
-#' @param res_list list of DESeq2 results objects
-#' @param config Config object
-#' @param cores Number of cores to run it on
-#' @param sep Character to separate res_list names
-#' @param universe_list List of vectors for background genes
-#'
-#' @return nested list of enrichResult objects
-run_enricher <- function(res_list, ontology_list, config,
-                         cores=1, sep='*', universe_list=universe_list){
-    # This function supports running in parallel which works best with a flat
-    # list; however for organizational purposese we want a nested structure. So
-    # we convert between the two by collapsing nested keys for flat list, and
-    # splitting the collapsed keys to reconstruct the nested.
+#' @param config Config object.
+#' @param method "OR" or "GSEA".
+#' @return Character vector of directions ("up", "down", "changed").
+enrichment_directions <- function(config, method) {
+    # GSEA ranks all genes in a single run, so it has no direction. Return
+    # "changed" as a placeholder so GSEA results use the same
+    # contrast/direction/ontology nesting as OR results.
+    if (method == "GSEA") return("changed")
 
-    # make sure the sep character is not in res_list names
-    if(sum(grepl(sep, names(res_list), fixed=TRUE)) > 0){
-        stop(
-             paste0("'res_list' names must not contain '",
-                    sep, "'. Try running lcdbwf::run_enricher ",
-                    "with a different 'sep' parameter."))
+    # Check the configured options before returning it as-is
+    setting <- unlist(config$functional_enrichment$methods[[method]]$directions,
+                      use.names=FALSE)
+    if (!length(setting) || any(!setting %in% c("up", "down", "changed"))) {
+        stop("functional_enrichment$methods$", method, "$directions must be a ",
+             "non-empty list containing only up, down, and/or changed")
+    }
+    setting
+}
+
+#' Run each configured enrichment method on the supplied contrasts.
+#'
+#' @param res_list Named list of differential expression results. Every
+#'   contrast supplied is tested, so filter the list beforehand to skip any. LRT
+#'   results work with OR only for direction "changed", and with GSEA only if
+#'   `ranking_column` is set explicitly.
+#' @param ontology_list Output of get_ontology_list(), that is, a list with
+#'   `term2gene` and `term2name`, each a list of data.frames named by ontology.
+#' @param config Config object; `functional_enrichment$methods` is used here
+#' @param cores Number of worker processes.
+#' @param sep Separator used to build internal task keys for parallelization.
+#'   Must not occur in names(res_list).
+#' @param universe_list Background gene vectors named to match res_list, or
+#'   NULL to use all genes in the gene sets. Used by OR only.
+#' @return Results nested by method, contrast, direction, and ontology, e.g.
+#'   `x$OR$treated_vs_control$up$BP`. GSEA uses the single direction "changed".
+run_enricher <- function(res_list, ontology_list, config,
+                         cores=1, sep='*', universe_list=NULL) {
+
+    # Handle backwards compatibility and input validation
+    for (key in intersect(c("kind", "directions"), names(config$functional_enrichment))) {
+        stop("Legacy key functional_enrichment$", key,
+             "; use functional_enrichment$methods instead (OR$directions for OR directions)")
+    }
+    for (key in intersect(c("pvalueCutoff", "qvalueCutoff"),
+                          names(config$plotting$functional_enrichment))) {
+        stop("Legacy key plotting$functional_enrichment$", key,
+             "; move it to functional_enrichment$", key)
+    }
+    methods <- names(config$functional_enrichment$methods)
+    if (!length(methods) || any(!methods %in% c("OR", "GSEA"))) {
+        stop("functional_enrichment$methods must be a non-empty mapping with keys OR or GSEA")
+    }
+    if (!is.null(universe_list) &&
+        (!is.list(universe_list) ||
+         (length(universe_list) > 0L && is.null(names(universe_list))) ||
+         anyDuplicated(names(universe_list)) ||
+         !setequal(names(universe_list), names(res_list)) ||
+         any(vapply(universe_list, is.null, logical(1))))) {
+        stop("universe_list must contain non-NULL entries named to match res_list")
+    }
+    if (any(grepl(sep, names(res_list), fixed=TRUE))) {
+        stop("'res_list' names must not contain '", sep,
+             "'. Try running lcdbwf::run_enricher with a different 'sep' parameter.")
     }
 
-    # Collapse names of nested res_list & ontologies
-    # These will be used as keys to create a flat list structure
-    n <- collapse_names(res_list=res_list,
-                        config=config,
-                        sep=sep)
+    # Build one task per method x contrast x direction x ontology, then run
+    # all tasks in a single parallel call. Each result is stored under a key
+    # "method<sep>contrast<sep>direction<sep>ontology".
+    directions <- stats::setNames(lapply(methods, function(kind) {
+        enrichment_directions(config, kind)
+    }), methods)
 
-    # run enrichment on flattened res_list
-    enrich_list_flat <- BiocParallel::bplapply(n,
-        function(x){
-            # split name into 3 fields:
-            #   comparison, direction, ontology
-            toks <- unlist(strsplit(x, split=sep, fixed=TRUE))
-            name <- toks[1]
-            direction <- toks[2]
-            ont <- toks[3]
+    tasks <- do.call(rbind, lapply(methods, function(kind) {
+        expand.grid(ontology=as.character(names(config$functional_enrichment$ontologies)),
+                    direction=directions[[kind]],
+                    contrast=as.character(names(res_list)), method=kind,
+                    stringsAsFactors=FALSE)
+    }))
 
-            enrich_res <- enrich_test(
-              res_list[[name]],
-              direction=direction,
-              TERM2GENE=ontology_list[['term2gene']][[ont]],
-              TERM2NAME=ontology_list[['term2name']][[ont]],
-              config=config,
-              universe=universe_list[[name]]
+    # tasks will be something like:
+    #
+    #   ontology direction           contrast method
+    # 1       BP        up treated_vs_control     OR
+    # 2     KEGG        up treated_vs_control     OR
+    # 3       BP      down treated_vs_control     OR
+    # 4     KEGG      down treated_vs_control     OR
+    # 5       BP   changed treated_vs_control     OR
+    # 6     KEGG   changed treated_vs_control     OR
+    # 7       BP   changed treated_vs_control   GSEA
+    # 8     KEGG   changed treated_vs_control   GSEA
+
+    keys <- with(tasks, paste(method, contrast, direction, ontology, sep=sep))
+    # e.g.,    c(
+    #  "OR*treated_vs_control*up*BP",
+    #  ..
+    #  "GSEA*treated_vs_control*changed*KEGG"
+    # )
+    enrich_list_flat <- BiocParallel::bplapply(
+        stats::setNames(seq_len(nrow(tasks)), keys),
+        function(i) {
+            task <- tasks[i, ]
+            enrich_test(
+                res_list[[task$contrast]],
+                direction=task$direction,
+                TERM2GENE=ontology_list$term2gene[[task$ontology]],
+                TERM2NAME=ontology_list$term2name[[task$ontology]],
+                config=config,
+                kind=task$method,
+                universe=universe_list[[task$contrast]]
             )
-            enrich_res
         }, BPPARAM=BiocParallel::MulticoreParam(cores))
 
-    # create nested list structure keyed by
-    # comparison, direction, ontology
-    enrich_list <- list()
-    for(name in names(res_list)){
-        enrich_list[[name]] <- list()
-        for(direction in config$functional_enrichment$directions){
-            enrich_list[[name]][[direction]] <- list()
-            for(ont in names(config$functional_enrichment$ontologies)){
-                key <- paste(name, direction, ont, sep=sep)
-                enrich_list[[name]][[direction]][[ont]] <- enrich_list_flat[[key]]
-            }
-        }
-    }
-    return(enrich_list)
+    # Rebuild the nested list from the flat results. Constrasts where no
+    # enrichment found are inculded here as NULL
+    stats::setNames(lapply(methods, function(kind) {
+        stats::setNames(lapply(names(res_list), function(name) {
+            stats::setNames(lapply(directions[[kind]], function(direction) {
+                ontologies <- names(config$functional_enrichment$ontologies)
+                stats::setNames(lapply(ontologies, function(ont) {
+                    enrich_list_flat[[paste(kind, name, direction, ont, sep=sep)]]
+                }), ontologies)
+            }), directions[[kind]])
+        }), names(res_list))
+    }), methods)
 }
 
-#' Function to collapse res_list names with ontologies
+#' Flatten run_enricher() output into the format used by compose_results().
 #'
-#' Used for converting from nested form to flattened form.
+#' Each method/contrast pair becomes one top-level entry named
+#' "<method>: <contrast>" (e.g. "OR: treated_vs_control"). Its `res` field
+#' stores the original contrast name so it can be matched to `res_list`.
 #'
-#' @param res_list list of DESeq2 results objects
-#' @param config Config object
-#' @param collapse character string to separate the res_list names
-#'
-#' @return vector of strings with collapsed res_list names
-collapse_names <- function(res_list, config, sep='*'){
-    names <- NULL
-    for(comp in names(res_list)){
-        for(ch in config$functional_enrichment$directions){
-            for(ont in names(config$functional_enrichment$ontologies)){
-                names <- c(names,
-                           paste(comp, ch, ont, sep=sep))
-            }
+#' @param enrich_list Output of run_enricher().
+#' @return List of direction/ontology results, one entry per method/contrast.
+enrichment_for_app <- function(enrich_list) {
+    output <- list()
+    for (method in names(enrich_list)) {
+        for (name in names(enrich_list[[method]])) {
+            entry <- enrich_list[[method]][[name]]
+            entry$res <- name
+            output[[paste(method, name, sep=": ")]] <- entry
         }
     }
-    names(names) <- names
-    return(names)
+    output
 }
 
+#' Build contrast-specific enrichment backgrounds
+#'
+#' @param res_list Named list of results, each containing a `dds` key identifying
+#'   its source object in `dds_list`.
+#' @param dds_list Named list of DESeqDataSet objects.
+#'
+#' @return A list of gene ID vectors named by contrast, containing genes with
+#'   non-zero raw counts in at least one sample of the source object.
+make_enrichment_backgrounds <- function(res_list, dds_list) {
+    universe_list <- lapply(names(res_list), function(name) {
+        dds_name <- res_list[[name]]$dds
+        if (!is.character(dds_name) || length(dds_name) != 1L ||
+            is.na(dds_name) || !dds_name %in% names(dds_list)) {
+            stop("Invalid source dds for contrast: ", name)
+        }
+        nonzero_genes(dds_list[[dds_name]])
+    })
+    names(universe_list) <- names(res_list)
+    universe_list
+}
 
 #' Function to retrieve genes with non-zero raw counts in one or more samples
 #'
@@ -97,10 +175,65 @@ collapse_names <- function(res_list, config, sep='*'){
 nonzero_genes <- function(dds) {
     # Extract raw count matrix
     counts <- DESeq2::counts(dds, normalized=FALSE)
-    # Subset rows where rowsums are greater than zero
-    counts <- counts[rowSums(counts) > 0,]
-    # Return gene IDs
-    return(rownames(counts))
+
+    # Subset IDs directly to preserve things like character(0) or single-gene
+    # results.
+    return(rownames(counts)[rowSums(counts) > 0])
+}
+
+# Figure out the ranking column to use for GSEA so we can record it in the
+# results
+gsea_ranking_column <- function(res, config) {
+  result <- res$res
+  column <- config$functional_enrichment$methods$GSEA$ranking_column
+  if (!is.null(column) &&
+      (!is.character(column) || length(column) != 1L ||
+       is.na(column) || !nzchar(column))) {
+    stop("functional_enrichment$methods$GSEA$ranking_column must be a single column name")
+  }
+  if (is.null(column)) {
+    if (check_LRT(result)) {
+      stop("GSEA on LRT results requires an explicit ranking_column. ",
+           "Choose a ranking and GSEA scoreType appropriate to your analysis.")
+    }
+    if ("stat" %in% colnames(result)) {
+      column <- "stat"
+    } else if ("wald_stat" %in% colnames(result)) {
+      column <- "wald_stat"
+    } else {
+      stop("No stat or preserved wald_stat for GSEA. ",
+           "Re-run make_results() or explicitly select ranking_column.")
+    }
+  }
+  if (!column %in% colnames(result)) {
+    stop("GSEA ranking column '", column, "' is missing. ",
+         "Re-run make_results() to preserve Wald statistics, or select ",
+         "functional_enrichment$methods$GSEA$ranking_column explicitly.")
+  }
+  column
+}
+
+# Build a GSEA ranking after doing some sanity checks
+gsea_ranked_genes <- function(res, config, column=NULL) {
+  if (is.null(column)) {
+    column <- gsea_ranking_column(res, config)
+  }
+  result <- res$res
+  genes <- result[[column]]
+  if (!is.numeric(genes)) {
+    stop("GSEA ranking column '", column, "' must be numeric")
+  }
+  ids <- rownames(result)
+  if (is.null(ids) || anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
+    stop("GSEA requires non-empty, unique gene IDs in result rownames")
+  }
+  names(genes) <- ids
+  genes <- genes[is.finite(genes)]
+  if (length(genes) < 2L || length(unique(genes)) < 2L) {
+    stop("GSEA requires at least two distinct finite ranking values; ",
+         "the ranking is empty, too short, or all tied")
+  }
+  sort(genes, decreasing=TRUE)
 }
 
 #' All-in-one enrichment function.
@@ -113,18 +246,29 @@ nonzero_genes <- function(dds) {
 #'   It is assumed that the gene names are the same format as those in
 #'   rownames(res).
 #' @param TERM2NAME A data.frame, first column GO ID, second column description.
-#' @param config Config object. pvalueCutoff and qvalueCutoff will be taken from here.
-#' @param direction One of "up", "down", or "changed". Will use alpha and
-#'   lfc_thresh from the config.
+#' @param config Config object. `pvalueCutoff` and `qvalueCutoff` (OR only)
+#'   are taken from `functional_enrichment` and filter the reported terms.
+#'   The optional GSEA `ranking_column` is taken from
+#'   `functional_enrichment$methods$GSEA`. If it is NULL, GSEA ranks by
+#'   `stat`, or by the preserved `wald_stat` if `stat` is absent. The column
+#'   used is recorded in the result's `params$ranking_column`. LRT results
+#'   require an explicit ranking column; for an unsigned ranking (such as the
+#'   LRT statistic), pass `scoreType="pos"` through `...`.
+#' @param direction One of "up", "down", or "changed" (default). Used by OR
+#'   only: Wald results are filtered by alpha and lfc_thresh from the config;
+#'   LRT results allow only "changed" and are filtered by adjusted p-value
+#'   alone. Ignored by GSEA, which ranks all genes with a finite score.
 #' @param kind One of "OR" for overrepresentation or "GSEA" for gene set
 #'   enrichment analysis.
-#' @param universe background genes. If missing, all genes listed in the database 
-#'   (e.g. TERM2GENE table) will be used as background. 
+#' @param universe background genes. If missing, all genes listed in the database
+#'   (e.g. TERM2GENE table) will be used as background. Ignored for GSEA.
 #' @param ... Additional arguments are passed on to enricher() for kind="OR" or
 #'   GSEA() for kind="GSEA".
 #'
-#' @return An enrichResults object from
-enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction, kind='OR', universe, ...){
+#' @return An enrichResult (OR) or gseaResult (GSEA) object, or NULL if
+#'   clusterProfiler returns no result (e.g. no input genes are in the gene
+#'   sets, or nothing meets significance criteraa).
+enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', kind='OR', universe, ...){
 
   if (is.null(config$main$lfc_thresh)){
     lfc_thresh <- 0
@@ -151,19 +295,21 @@ enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction, kind='OR',
       ...
     )
   } else if (kind == "GSEA"){
-    genes <- res$res$log2FoldChange
-    names(genes) <- rownames(res$res)
-    genes <- genes[!is.na(genes)]
-    genes <- genes[order(genes, decreasing=TRUE)]
+    column <- gsea_ranking_column(res, config)
+    genes <- gsea_ranked_genes(res, config, column=column)
 
     e <- clusterProfiler::GSEA(
       genes,
       TERM2GENE=TERM2GENE,
       TERM2NAME=TERM2NAME,
       pvalueCutoff=config$functional_enrichment$pvalueCutoff,
-      universe=universe,
       ...
     )
+
+    # Store the ranking column in the results
+    if (!is.null(e)) {
+      e@params$ranking_column <- column
+    }
 
   } else {
     stop(paste0("Don't know how to handle enrichment type '", kind, "'."))
@@ -720,7 +866,7 @@ write.clusterprofiler.results <- function(res, cprof.folder, label){
 #'
 #' @return A list of the same shape (same nesting, same keys) but with the
 #' "leaves" replaced with whatever `func` returns.
-#' 
+#'
 #' @details
 #' The results from many functional enrichment runs across many contrasts can
 #' be tedious to work with. This function can be used to apply a function to

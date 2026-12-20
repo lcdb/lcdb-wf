@@ -1,0 +1,176 @@
+.. _howto-run-tests:
+
+.. _running-the-tests:
+
+Run the tests
+=============
+
+These are the checks run on `CircleCI <https://circleci.com/gh/lcdb/lcdb-wf>`_
+for every push, and how to run them yourself. Run them in a **full clone** of
+the repository: :file:`deploy.py` doesn't copy :file:`ci/`, :file:`test/` or
+the :file:`run_test.sh` scripts into deployments.
+
+The test data come from `lcdb-test-data
+<https://github.com/lcdb/lcdb-test-data>`_. A full RNA-seq plus ChIP-seq run
+on them needs a few hundred MB of disk and takes roughly 15–30 minutes on
+2 cores.
+
+Set up
+------
+
+From the top level of the clone:
+
+.. code-block:: bash
+
+    conda env create -p ./env --file env.yml
+    conda env create -p ./env-r --file env-r.yml
+    conda activate ./env
+
+Unit tests
+----------
+
+Python helpers in :file:`lib/` (unit tests and doctests):
+
+.. code-block:: bash
+
+    pytest --doctest-modules lib
+
+R helpers in :file:`lib/lcdbwf`:
+
+.. code-block:: bash
+
+    conda activate ./env-r
+    Rscript -e "devtools::test('lib/lcdbwf', reporter=c('summary', 'fail'), export_all=TRUE)"
+
+Download the test data
+----------------------
+
+.. code-block:: bash
+
+    python ci/get-data.py
+
+This copies FASTQs, a small dm6 genome and GTF into
+:file:`workflows/rnaseq/data/example_data/` and
+:file:`workflows/chipseq/data/example_data/`, which is where the default
+sample tables point. If you already have a clone of lcdb-test-data, use it
+instead of downloading:
+
+.. code-block:: bash
+
+    python ci/get-data.py --source /path/to/lcdb-test-data/data
+
+To stage the data into a deployed project instead, add ``--dest
+/path/to/project``.
+
+.. _test-settings:
+
+Run workflows with test settings
+--------------------------------
+
+.. warning::
+
+    Don't run the workflows on the test data with plain ``snakemake`` on
+    a small machine. The Snakefiles are written with production settings
+    (for example ``-Xmx20g`` for Java tools), which can exhaust RAM. Use
+    :file:`run_test.sh`.
+
+Each workflow directory has a :file:`run_test.sh`. It runs
+:file:`ci/preprocessor.py` on the Snakefile to write :file:`Snakefile.test`,
+then runs ``snakemake -s Snakefile.test`` with any arguments you give it. The
+preprocessor swaps lines marked ``# [disable for test]`` for the commented-out
+lines marked ``# [enable for test]`` (lower Java memory, fewer ``fastq-dump``
+reads, no bigWig normalization). The RNA-seq :file:`run_test.sh` also adds
+``--configfile ../../include/reference_config_templates/test.yaml``. See
+:ref:`decisions-testframework` for why the defaults are production settings.
+
+RNA-seq (the same commands as CI):
+
+.. code-block:: bash
+
+    cd workflows/rnaseq
+    ./run_test.sh -n --configfile ../../test/test_configs/test_rnaseq_config.yaml
+    ./run_test.sh -j 2 -k -p --configfile ../../test/test_configs/test_rnaseq_config.yaml
+
+Downstream RNA-seq, after the RNA-seq workflow has finished:
+
+.. code-block:: bash
+
+    conda activate ../../env-r
+    ./run_downstream_test.sh
+
+This preprocesses the Rmd files and :file:`downstream/config.yaml` into
+:file:`downstream-test/`, renders :file:`rnaseq.Rmd`,
+:file:`functional-enrichment.Rmd` and :file:`gene-patterns.Rmd` in both
+orders, and checks the names of the objects saved in the ``.Rds`` files.
+
+ChIP-seq:
+
+.. code-block:: bash
+
+    cd workflows/chipseq
+    ./run_test.sh -n
+    ./run_test.sh -j 2 -k -p
+
+Variations
+----------
+
+CI also runs these from :file:`workflows/rnaseq`:
+
+.. code-block:: bash
+
+    # paired-end
+    ./run_test.sh -j 2 --configfile ../../test/test_configs/test_rnaseq_config.yaml \
+        --config sampletable=../../test/test_configs/test_pe_sampletable.tsv
+
+    # SRA download (paired-end, then single-end)
+    ./run_test.sh -j 2 --configfile ../../test/test_configs/test_rnaseq_config.yaml \
+        --config sampletable=../../test/test_configs/test_sra_sampletable.csv
+    ./run_test.sh -j 2 --configfile ../../test/test_configs/test_rnaseq_config.yaml \
+        --config sampletable=../../test/test_configs/test_sra_sampletable_SE_only.tsv
+
+and from :file:`workflows/chipseq`:
+
+.. code-block:: bash
+
+    # paired-end, dry run only
+    ./run_test.sh -n --configfile ../../test/test_configs/test_chipseq_pe.yaml
+
+    # a single sample through a single peak caller
+    ./run_test.sh -j 2 --configfile ../../test/test_configs/test_chipseq_regression.yaml \
+        --config sampletable=../../test/test_configs/chipseq_one_run.tsv \
+        --until bed_to_bigbed
+
+The full list is in :file:`.circleci/config.yml`; search for ``run_test.sh``.
+
+Run the complex datasets before a release
+-----------------------------------------
+
+The "complex" datasets in :file:`test/test_configs/complex-dataset-*` use real
+public data and exercise more corner cases. They need cluster-scale resources,
+so run them through the Slurm wrapper (:ref:`howto-run-on-cluster`) rather than
+locally:
+
+.. code-block:: bash
+
+    cd workflows/rnaseq
+    sbatch ../../include/WRAPPER_SLURM \
+        --configfile ../../test/test_configs/complex-dataset-rnaseq-config.yaml \
+        --config sampletable=../../test/test_configs/complex-dataset-rnaseq-sampletable.tsv
+
+    cd ../chipseq
+    sbatch ../../include/WRAPPER_SLURM \
+        --configfile ../../test/test_configs/complex-dataset-chipseq-config.yaml \
+        --config sampletable=../../test/test_configs/complex-dataset-chipseq-sampletable.tsv
+
+:file:`run_complex_test.sh` in each workflow directory holds the same
+``snakemake`` arguments for running without the wrapper.
+
+Check the docs
+--------------
+
+See :ref:`howto-build-docs`.
+
+.. seealso::
+
+  - :doc:`/how-to/contributing/update-environments`
+  - :doc:`/how-to/conda-envs`

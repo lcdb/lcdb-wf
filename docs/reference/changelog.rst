@@ -301,7 +301,7 @@ RNA-seq
 
 - **Configuration change:** The ``stranded:`` field is now required for RNA-seq.
   This is used to choose the correct parameters for various rules, and avoids
-  one of the main reasons to edit the Snakefile. See :ref:`cfg-stranded` for
+  one of the main reasons to edit the Snakefile. See :ref:`ref-config-stranded` for
   more details on its use.
 
 - added ``stranded:`` field to all configs used in testing
@@ -320,7 +320,7 @@ References
   ``file://`` URIs.
 
 - There is a new feature for reference configs that allows chaining
-  post-processing functions together, see :ref:`advanced-postprocessing`. This
+  post-processing functions together, see :ref:`howto-postprocess-references`. This
   means that it is possible, for example, to add ERCC spike-ins (which need
   post-processing) onto references that themselves need post-processing.
 
@@ -790,7 +790,7 @@ References
   file. This dramatically simplifies individual configfiles, and allows
   multiple workflows to use identical references without having to do
   error-prone and hard-to-maintain copy/pastes between workflow configs. See
-  :ref:`references-config` for details.
+  :ref:`ref-config-references` for details.
 
 - New GTF conversion, ``mappings``. This is intended to replace the
   ``annotation_hub`` conversion, which was problematic because 1) a particular

@@ -390,8 +390,10 @@ summarize_res_list <- function(res_list){
 #' @param x DESeq2 results object, or data.frame created from one
 #' @param direction Direction in 'up', 'dn', 'down', 'ch', 'changed'
 #' @param alpha FDR lower than this will be considered significant
-#' @param thresh Log2 fold change threshold. If e.g. 2, will return < -2
-#'   and/or > 2, depending on the value of "direction"
+#' @param lfc_thresh Log2 fold change threshold. If e.g. 2, will return < -2
+#'   and/or > 2, depending on the value of "direction". Ignored for detected
+#'   LRT results: only "changed"/"ch" is allowed, using adjusted p-values alone.
+#'   Plain data.frames without test provenance will use fold-change filtering.
 #' @param return_type If `return_type` is "rownames", return the rownames of
 #'   the dataframe of the significant genes. If "results", return a subset of
 #'   the original object. If "bool", then return an index of TRUE/FALSE.
@@ -399,7 +401,12 @@ summarize_res_list <- function(res_list){
 #' @return Character vector of rownames, bool vector, or subset of original
 #'   results object depending on the value of `return_type`.
 get_sig <- function(x, direction='up', alpha=0.1, lfc_thresh=0, return_type="rownames"){
-  if (direction == 'up'){
+  if (check_LRT(x)) {
+    if (!direction %in% c('changed', 'ch')) {
+      stop("LRT results have no single direction; use direction='changed'")
+    }
+    idx <- !is.na(x$padj) & x$padj < alpha
+  } else if (direction == 'up'){
     idx <- (x$padj < alpha) & (x$log2FoldChange > lfc_thresh) & (!is.na(x$padj))
   } else if (direction %in% c('down', 'dn')){
     idx <- (x$padj < alpha) & (x$log2FoldChange < -lfc_thresh) & (!is.na(x$padj))
@@ -518,6 +525,10 @@ nested.lapply <- function(x, subfunc, ...){
 #'     ),
 #'     ...
 #'  )
+#'
+#' `enrich_list` may also be the method-nested output of `run_enricher()`
+#' (top-level keys "OR" and/or "GSEA"); it is converted with
+#' `enrichment_for_app()` to the format above.
 #'
 #'
 compose_results <- function(res_list=NULL,
@@ -648,8 +659,15 @@ compose_results <- function(res_list=NULL,
   if (!is.null(enrich_list)){
     message('\n2. Processing enrich_list')
 
-    message('\t- Checking enrich_list names against res_list names')
     res_names <- names(obj$res)
+    # If enrich_list came straight from run_enricher() (top-level names are
+    # only OR/GSEA and are not contrast names), flatten it first.
+    if (length(enrich_list) && all(names(enrich_list) %in% c('OR', 'GSEA')) &&
+        !any(names(enrich_list) %in% res_names)){
+      enrich_list <- enrichment_for_app(enrich_list)
+    }
+
+    message('\t- Checking enrich_list names against res_list names')
     enrich_names <- names(enrich_list)
     enrich_not_res <- setdiff(enrich_names, res_names)
     if (length(enrich_not_res) > 0){

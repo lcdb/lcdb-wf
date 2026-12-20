@@ -4,4 +4,4 @@ genome:
 
 annotation:
   url: "https://ftp.ensemblgenomes.ebi.ac.uk/pub/fungi/release-62/gff3/schizosaccharomyces_pombe/Schizosaccharomyces_pombe.ASM294v2.62.gff3.gz"
-  postprocess: 'lib.postprocess.gff2gtf'
+  postprocess: 'lib.utils.gff2gtf'

@@ -27,7 +27,7 @@ wildcard_constraints:
 
 
 localrules:
-    symlinks,
+    symlink_fastqs,
     symlink_targets,
 
 
@@ -106,7 +106,7 @@ rule bowtie2_index:
         utils.make_relative_symlink(input[0], output[-1])
 
 
-rule symlinks:
+rule symlink_fastqs:
     input:
         lambda wc: (
             sampletable.loc[wc.sample, ["orig_filename", "orig_filename_R2"]]
@@ -150,7 +150,7 @@ rule cutadapt:
             allow_missing=True,
         ),
     log:
-        "data/chipseq_samples/{sample}/{sample}_cutadapt.fastq.gz.log",
+        "data/chipseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
     threads: 6
     resources:
         mem="2g",
@@ -192,7 +192,7 @@ rule fastqc:
         html="data/chipseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.html",
         zip="data/chipseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.zip",
     log:
-        "data/chipseq_samples/{sample}/fastqc/{sample}{suffix}_fastqc.log",
+        "data/chipseq_samples/{sample}/logs/{sample}{suffix}_fastqc.log",
     threads: 4
     resources:
         mem="8g",
@@ -228,7 +228,7 @@ rule bowtie2:
     output:
         bam=temporary("data/chipseq_samples/{sample}/{sample}.cutadapt.bam"),
     log:
-        "data/chipseq_samples/{sample}/{sample}.cutadapt.bam.log",
+        "data/chipseq_samples/{sample}/logs/{sample}.cutadapt.bam.log",
     threads: 16
     resources:
         mem="32g",
@@ -314,7 +314,7 @@ rule markduplicates:
         bam="data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam",
         metrics="data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam.metrics",
     log:
-        "data/chipseq_samples/{sample}/{sample}.cutadapt.unique.nodups.bam.log",
+        "data/chipseq_samples/{sample}/logs/{sample}.cutadapt.unique.nodups.bam.log",
     threads: 1
     resources:
         mem="32g",
@@ -345,7 +345,7 @@ rule merge_techreps:
         bam="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam",
         metrics="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.metrics",
     log:
-        "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.log",
+        "data/chipseq_merged/{label}/logs/{label}.cutadapt.unique.nodups.merged.bam.log",
     threads: 1
     resources:
         mem="32g",
@@ -367,7 +367,7 @@ if is_paired:
             pdf="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.pdf",
             metrics="data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics",
         log:
-            "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics.log",
+            "data/chipseq_merged/{label}/logs/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics.log",
         threads: 1
         resources:
             mem="32g",
@@ -392,7 +392,7 @@ rule bigwig:
     output:
         "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.bam.bigwig",
     log:
-        "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.bam.bigwig.log",
+        "data/chipseq_merged/{label}/logs/{label}.cutadapt.unique.nodups.bam.bigwig.log",
     threads: 1
     resources:
         mem="16g",
@@ -577,7 +577,7 @@ rule samtools_idxstats:
     output:
         txt="data/chipseq_samples/{sample}/{sample}.samtools_idxstats.txt",
     log:
-        "data/chipseq_samples/{sample}/{sample}.samtools_idxstats.txt.log",
+        "data/chipseq_samples/{sample}/logs/{sample}.samtools_idxstats.txt.log",
     resources:
         mem="16g",
         runtime="2h",
@@ -592,7 +592,7 @@ rule samtools_flagstat:
     output:
         "data/chipseq_samples/{sample}/{sample}.samtools_flagstat.txt",
     log:
-        "data/chipseq_samples/{sample}/{sample}.samtools_flagstat.txt.log",
+        "data/chipseq_samples/{sample}/logs/{sample}.samtools_flagstat.txt.log",
     resources:
         mem="8g",
         runtime="2h",
@@ -607,7 +607,7 @@ rule samtools_stats:
     output:
         "data/chipseq_samples/{sample}/{sample}.samtools_stats.txt",
     log:
-        "data/chipseq_samples/{sample}/{sample}.samtools_stats.txt.log",
+        "data/chipseq_samples/{sample}/logs/{sample}.samtools_stats.txt.log",
     resources:
         mem="8g",
         runtime="2h",

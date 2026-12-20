@@ -17,7 +17,7 @@ release = '2.0'
 extensions = []
 
 templates_path = ['_templates']
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'env-docs', '__pycache__']
 
 
 
@@ -26,7 +26,7 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 
 html_theme = 'shibuya'
 html_static_path = ['_static']
-master_doc = 'toc'
+master_doc = 'index'
 
 html_theme_options = {
     "globaltoc_expand_depth": 1,

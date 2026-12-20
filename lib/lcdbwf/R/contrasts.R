@@ -114,8 +114,9 @@ dds_coefs <- function(dds, ..., expand=FALSE){
 #' the results is the same one that is labeled, so that when the dds_list and
 #' res_list are composed together things match up nicely.
 #'
-#' This function also adds the shrinkage type as an additional item to the
-#' metadata of the results object so it can be reported.
+#' This function also records the shrinkage type and test in the results
+#' metadata. For Wald tests, `wald_stat` preserves the original signed statistic
+#' before shrinkage for downstream GSEA ranking.
 #'
 #' NOTE: this function expects `dds_list` and `config` objects to be available
 #' in the global environment.
@@ -194,6 +195,10 @@ make_results <- function(dds_name, label, dds_list=NULL, ...){
   # Call results() with the subset of dots that it accepts.
   results_dots <- lcdbwf:::match_from_dots(dots, DESeq2::results)
   res <- do.call(DESeq2::results, results_dots)
+  wald_stat <- NULL
+  if (dots$test == 'Wald') {
+    wald_stat <- stats::setNames(res$stat, rownames(res))
+  }
 
   # When make_results is called with 'test' set to 'LRT',
   # or when make_results is called with 'test' missing but the
@@ -229,6 +234,14 @@ make_results <- function(dds_name, label, dds_list=NULL, ...){
   } else {
     S4Vectors::metadata(res)$type <- NULL
   }
+
+  if (!is.null(wald_stat)) {
+    # Shrinkage may remove or change stat; preserve the original by gene ID.
+    res$wald_stat <- unname(wald_stat[rownames(res)])
+    S4Vectors::mcols(res)["wald_stat", "description"] <-
+      "Original signed Wald statistic before fold-change shrinkage"
+  }
+  S4Vectors::metadata(res)$test <- dots$test
 
   return(
     list(

@@ -14,6 +14,20 @@ knitr::opts_chunk$set(
     warning=FALSE,
     message=FALSE
 )
+
+knit_start <- Sys.time()
+knitr::knit_hooks$set(time_it = local({
+    start <- NULL
+    function(before, options) {
+        if (before) {
+            start <<- Sys.time()
+        } else {
+            elapsed <- difftime(Sys.time(), start, units = "secs")
+            message(sprintf("chunk %s: %.1f s", options$label, elapsed))
+        }
+    }
+}))
+knitr::opts_chunk$set(time_it = TRUE)
 ```
 
 
@@ -52,6 +66,14 @@ obj <- readRDS('combined-raw.Rds')
 res_list <- obj$res_list
 dds_list <- obj$dds_list
 
+# Run enrichment on Wald contrasts only. LRT contrasts are dropped from this
+# subset but remain in res_list and in the saved results so they can be
+# manually run.
+enrichment_results <- res_list[
+  !vapply(res_list, function(x) lcdbwf:::check_LRT(x$res), logical(1))
+]
+enrich_list <- list()
+
 # check if 'rld_list' exists in the object, if not sets to NULL
 if(!'rld_list' %in% names(obj)){
   rld_list <- NULL
@@ -72,39 +94,33 @@ if(!'degpatterns_list' %in% names(obj)){
 ontology_list <- lcdbwf:::get_ontology_list(config)
 ```
 
-```{r background_prep, cache=TRUE, config=config$functional_enrichment$limit_background_genes, eval=config$toggle$functional_enrichment, cache.extra=list(dds_list=dds_list, result_names=names(res_list))}
+```{r background_prep, cache=TRUE, config=config$functional_enrichment$limit_background_genes, eval=config$toggle$functional_enrichment, cache.extra=list(dds_list=dds_list, result_dds=lapply(enrichment_results, function(x) x$dds))}
 # Define background gene pool for overrepresentation analysis
 univ_option <- config$functional_enrichment$limit_background_genes
 
 # Set `universe_list` based on configuration or custom background
 if (univ_option == "exclude_zero_in_all") {
-  # Retrieve all genes detected in one or more samples per contrast
-  universe_list <- lapply(names(dds_list), function(name) nonzero_genes(dds_list[[name]]))
-  names(universe_list) <- names(dds_list)
+  universe_list <- lcdbwf:::make_enrichment_backgrounds(enrichment_results, dds_list)
 } else if (univ_option == "no_filter") {
-  ########################################################################################
-  # Here, a user can manually set the `universe_list` to a named list of vectors for     #
-  # custom background genes. Ensure to have names matched between `universe_list` and    #
-  # `res_list`.                                                                          #
-  ########################################################################################
+  # For a custom background, replace NULL with a list of gene-ID vectors named
+  # to match names(enrichment_results). run_enricher() stops with an error if
+  # the names do not match.
   universe_list <- NULL
-  # Raise an error if names are unmatched
-  if (!identical(names(universe_list), names(res_list)) & !is.null(universe_list)) {
-    stop("universe_list has different names from res_list.")
-  }
 } else {
   stop("Correct your background option in the config.yaml file.")
 }
 ```
 
 
-```{r enrich, cache=TRUE, eval=config$toggle$functional_enrichment, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=res_list}
-enrich_list <- lcdbwf:::run_enricher(res_list=res_list,
-                                     ontology_list=ontology_list,
-                                     config=config,
-                                     universe_list=universe_list,
-                                     cores=cores, sep='*')
-
+```{r enrich, cache=TRUE, eval=config$toggle$functional_enrichment, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=list(dds_list, enrichment_results=enrichment_results)}
+enrich_list <- lcdbwf:::run_enricher(
+  res_list = enrichment_results,
+  ontology_list = ontology_list,
+  config = config,
+  universe_list = universe_list,
+  cores = cores,
+  sep = '*'
+)
 ```
 
 ```{r combined_rds}
@@ -126,9 +142,12 @@ saveRDS(app_obj, file='combined.Rds', compress=FALSE)
 
 ```{r prepare_plots}
 # Interestingly, it's the *caching* that causes this to hang for a loooong time.
-dotplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, dotplots, config=config, send_names=TRUE)
-emapplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, emapplots, config=config, send_names=TRUE)
-cnetplot_list <- lcdbwf:::enrich_list_lapply(enrich_list, cnetplots, config=config, send_names=TRUE)
+dotplot_list <- lapply(enrich_list, lcdbwf:::enrich_list_lapply,
+                       func=dotplots, config=config, send_names=TRUE)
+emapplot_list <- lapply(enrich_list, lcdbwf:::enrich_list_lapply,
+                       func=emapplots, config=config, send_names=TRUE)
+cnetplot_list <- lapply(enrich_list, lcdbwf:::enrich_list_lapply,
+                       func=cnetplots, config=config, send_names=TRUE)
 ```
 
 ```{r list_databases, results='asis'}
@@ -138,30 +157,45 @@ lcdbwf:::mdcat("There are many different databases that annotate genes into sets
 knitr::kable(config$functional_enrichment$ontologies %>% as.data.frame %>% t())
 ```
 
+```{r contrasts, results='asis'}
+included <- names(enrichment_results)
+excluded <- setdiff(names(res_list), included)
+mdcat("Included contrasts: ", if (length(included)) paste(included, collapse=", ") else "none", ".")
+mdcat("Excluded contrasts: ", if (length(excluded)) paste(excluded, collapse=", ") else "none", ".")
+```
+
 # Plots {.tabset}
 
 ```{r plots, results='asis'}
 
-for (name in names(res_list)){
-  mdcat("## ", name, "{.tabset}")
-  for (direction in config$functional_enrichment$directions){
-    mdcat("### ", direction, "{.tabset}")
-    for (ont in names(config$functional_enrichment$ontologies)){
-      lcdbwf:::mdcat("#### ", ont, "{.tabset}")
-      enrichment <- enrich_list[[name]][[direction]][[ont]]
-      if (is.null(enrichment) || nrow(as.data.frame(enrichment)) == 0){
-        lcdbwf:::mdcat("No enrichment results.")
-        next
+for (method in names(enrich_list)){
+  mdcat("## ", method, "{.tabset}")
+  for (name in names(enrich_list[[method]])){
+    mdcat("### ", name, "{.tabset}")
+    for (direction in names(enrich_list[[method]][[name]])){
+      mdcat("#### ", direction, "{.tabset}")
+      ontology_results <- enrich_list[[method]][[name]][[direction]]
+      for (ont in names(ontology_results)){
+        mdcat("##### ", ont, "{.tabset}")
+        enrichment <- ontology_results[[ont]]
+        if (is.null(enrichment)){
+          mdcat("Enrichment results unavailable.")
+          next
+        }
+        if (nrow(as.data.frame(enrichment)) == 0){
+          mdcat("No enrichment results.")
+          next
+        }
+
+        mdcat("###### dotplot")
+        print(dotplot_list[[method]][[name]][[direction]][[ont]])
+
+        mdcat("###### emapplot")
+        print(emapplot_list[[method]][[name]][[direction]][[ont]])
+
+        mdcat("###### cnetplot")
+        print(cnetplot_list[[method]][[name]][[direction]][[ont]])
       }
-
-      lcdbwf:::mdcat("##### dotplot")
-      print(dotplot_list[[name]][[direction]][[ont]])
-
-      lcdbwf:::mdcat("##### emapplot")
-      print(emapplot_list[[name]][[direction]][[ont]])
-
-      lcdbwf:::mdcat("##### cnetplot")
-      print(cnetplot_list[[name]][[direction]][[ont]])
     }
   }
 }
@@ -175,4 +209,5 @@ versions of all packages used here.
 
 ```{r sessioninfo, collapse=FALSE}
 sessionInfo()
+message("Total knit time: ", format(round(difftime(Sys.time(), knit_start, units = "mins"), 2)))
 ```

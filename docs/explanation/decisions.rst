@@ -100,7 +100,8 @@ are available but the top-level is actually primary (rat, Ensembl); A GTF might
 not be available (pombe, Ensembl); or only a toplevel assembly is available and
 we need to remove the haplotypes and alt loci out (hg19, Ensembl). Thus, there
 seems to be no good way to pass an organism name and cleanly get back a full
-set of references.
+set of references, so we are sort of stuck with the complexity of managing
+them *ad hoc* for now.
 
 Reference nomenclature and directory structure
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -113,7 +114,7 @@ Options considered:
 2. ``workflows/<workflow>/references`` (workflow-specific)
 
 The possible location ``workflows/references`` is functionally similar to
-top-level ``references`` (in a parent directory of individual workflows) but
+top-level ``references`` (in a parent directory of individual workflows). But
 references is no longer a separate workflow (see above rationale) so it doesn't
 make sense to have it right in the ``workflows`` directory. So this was
 excluded as an option.
@@ -125,15 +126,21 @@ between them (e.g. ``references/human/hg19/``), which we did with tags.
 
 In post-2.0, if we assume a single organism per workflow (which seems
 reasonable) and that the references are workflow-specific, then we don't need
-any of this. ``workflows/<workflow>/references/genome.fa`` for example should
-cover it.
+any of this disambiguation using tags. A generic name like
+``workflows/<workflow>/references/genome.fa`` for example should cover it.
 
-This becomes inefficient in the case where there are multiple workflows, all
-for the same organism and all the same workflow type. For example, a project
-with chipseq and a two different RNA-seq experiments would have three copies of
-the genome fasta. However in such cases, manually creating symlinks can get
-around this if space is a problem, and I think it's an acceptable workaround
-for the benefit of simplified references more generally.
+This becomes inefficient in the case where there are multiple workflows, all for
+the same organism and all the same workflow type. For example, a project with
+chipseq and a two different RNA-seq experiments would have three independent
+copies of the genome fasta. However in such cases, manually creating symlinks
+can get around this if space is a problem. For example, after running the first
+RNA-seq workflow, the ``workflows/rnaseq_01/references`` dir could be symlinked
+to ``workflows/rnaseq_02/references`` so that they share the references. Of
+course this assumes that it makes sense both workflows can use the same
+references; that's up to the user at the time to decide.
+
+While such symlinking is additional effort and some complexity, I think it's an
+acceptable workaround for the benefit of greatly simplifying references.
 
 So we might have something like the following for RNA-seq:
 
@@ -181,18 +188,18 @@ Often, it would require running the ``unzip`` rule, which marked the resulting
 uncompressed output as temporary. The problem with this was when we wanted to
 make a change in featureCounts. Since this used the temp uncompressed GTF file,
 the ``unzip`` rule needed to run again...but that would then trigger the STAR
-rule to rerun, because STAR index-buildint also used that temp file and it was
+rule to rerun, because STAR index-building also used that temp file and it was
 being changed (well, re-created...but that's the same to Snakemake). As
 a result, we had to spend the time/resource cost to realign *everything* and
-all the downstream jobs after alignment, just to run featureCounts.
+all the downstream jobs after alignment...just to run featureCounts.
 
 Making the featureCounts rule use the compressed GTF avoids this issue.
 However, the transcriptome fasta and the STAR index need the uncompressed
 references. During testing, there were multiple times when the entire workflow
 needed to run because a file marked as temporary was transiently needed. Upon
-closer inspection, this was correct behavior, but it happened enough for subtle
-reasons that, to avoid future confusion, **we keep both compressed and
-uncompressed references.** This is another case where where trade disk space
+closer inspection, this was correct behavior, but it happened for subtle
+enough reasons that, to avoid future confusion, **we keep both compressed and
+uncompressed references.** This is another case where we trade disk space
 for convenience and simplicity.
 
 Annotations
@@ -291,7 +298,8 @@ However, over the years, this system proved to be too obscure, hampering
 understandibility of the workflows. I'm not aware of anyone making changes to
 it to modify the output locations. In fact, over the years we realized that the
 consistency of output directory structure across hundreds of projects is
-a *major* benefit, so we specifically *don't* want to change output locations.
+a *major* benefit, because we always know where everything is across every
+project, so we specifically *don't* want to change output locations.
 
 So in version 2.0, this system has been completely removed, preferring to use
 hard-coded filenames and plenty of ``expand()`` calls.
@@ -320,9 +328,9 @@ Since rules in these Snakefiles are intended to be edited, it makes sense to
 keep them as close to the command-line as is reasonable.
 
 For example, consider the cutadapt rule, where we typically would want to
-include the adapters but it's not uncommon to add other arguments. In this
-first example, working with a simplified, single-end version of it, using no
-params:
+include the adapters but it's not uncommon to add other arguments depending on
+the library prep. In this first example, we're working with a simplified,
+single-end version of the rule, using no params:
 
 .. code-block:: python
 
@@ -344,9 +352,11 @@ params:
           "&> {log}"
 
 
-Here's an extreme way of adding params where we pull out *each argument* into
-a separate params item. This isn't very flexible and has lots of repetition, so
-we probably don't want this::
+Here's a rewrite of that where we pull out *each argument* into a separate
+params item. This isn't very flexible and has lots of repetition, so we probably
+don't want this. For example, it's awkward to say ``overlap="--overlap
+6"``, and then have to refer to that parameter in the command line call as
+``{params.overlap}``.
 
 .. code-block:: python
 
@@ -418,7 +428,7 @@ different ``shell()`` calls depending on if we have paired-end:
               "data/rnaseq_samples/{{sample}}/{{sample}}_R{n}.cutadapt.fastq.gz", n=n
           ),
       log:
-          "data/rnaseq_samples/{sample}/{sample}_cutadapt.fastq.gz.log",
+          "data/rnaseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
       threads: 6
       resources:
           mem="2g",
@@ -465,7 +475,7 @@ and ``--minimum-length`` as well as PE-specific adapter arguments (``-A`` and
               "data/rnaseq_samples/{{sample}}/{{sample}}_R{n}.cutadapt.fastq.gz", n=n
           ),
       log:
-          "data/rnaseq_samples/{sample}/{sample}_cutadapt.fastq.gz.log",
+          "data/rnaseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
       threads: 6
       resources:
           mem="2g",
@@ -504,7 +514,7 @@ and ``--minimum-length`` as well as PE-specific adapter arguments (``-A`` and
                   "&> {log}"
               )
 
-Note in this case we need to provide ``-o`` and ``-p`` arguments
+Note in this case we need to provide cutadapt ``-o`` and ``-p`` arguments
 separately for paired-end. So we still need to have the ``if is_paired`` clause
 in the body of the rule. This one could be a little bit confusing with the
 ``se_pe_specific`` clause, but otherwise it supports both SE and PE.
@@ -524,7 +534,7 @@ specific is handled there?
               "data/chipseq_samples/{sample}/{sample}_R{n}.cutadapt.fastq.gz",
               n=n, allow_missing=True),
       log:
-          "data/chipseq_samples/{sample}/{sample}_cutadapt.fastq.gz.log",
+          "data/chipseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
       threads: 6
       resources:
           mem="2g",
@@ -554,11 +564,12 @@ specific is handled there?
           "&> {log}"
 
 Now it becomes a little harder to understand what's going on, and we may have
-gone too far in pulling everything out into params. So maybe **an absolute
-principle of "everything must go in params" is not useful because it impacts
-clarity.**
+gone too far in pulling everything out into params. That ``if not is_paired
+else`` is pulling a lot of weight. So maybe **an absolute principle of
+"everything must go in params" is not useful because it impacts clarity.**
 
-Let's take another example, the featureCounts rule for RNA-seq:
+Let's take another example, the featureCounts rule for RNA-seq, as
+a counter-example. Notice the ``strand_arg`` in the params:
 
 .. code-block:: python
 
@@ -601,19 +612,20 @@ Let's take another example, the featureCounts rule for RNA-seq:
 Here, it is important to have ``strand_arg`` be in the params. To understand
 why, imagine if we determined that argument inside the ``run:`` block instead
 of in params. Then, if we changed the config file's stranded entry
-(``config["stranded"]``), we would want this rule to re-run. But getting the
-strand args *inside* the ``run:`` means this rule would NOT re-run because the
+(``config["stranded"]``), we would want this rule to re-run. But with the
+strand args *inside* the ``run:``, this rule would NOT re-run because the
 *code* didn't change -- Snakemake does not *evaluate* the code in a ``run:``
 block to determine if it changed. However, it *does* evaluate the params. So in
 this case, **it's necessary to keep the strand argument detection in the params
 to take advantage of this behavior, and correctly re-run the rule if the
 config's strand argument has changed.**
 
-Next, we would want to decide whether *all* arguments should go in ``params:``,
-including the paired-end ``-p --countReadPairs`` part. In practice, changing the
-strandedness is something we may do in cases where the exact library prep
-method is not known in advance. But paired-end or not is something fundamental
-to the data (two fastq files per sample or not) and is unlikely to change.
+Next, for this rule we would want to decide whether *all* arguments should go in
+``params:``, including the paired-end ``-p --countReadPairs`` part. In practice,
+changing the strandedness is something we may do in cases where the exact
+library prep method is not known in advance. But paired-end or not is something
+fundamental to the data (two fastq files per sample or not) and is unlikely to
+change.
 
 If we use a guideline of "strandedness in params, everything else in the rule",
 then we get something that looks like this, which I think is a good compromise.
@@ -662,7 +674,6 @@ In the end we have these observations:
 - understandability and configuration flexibility are important goals of lcdb-wf
 - factoring out *everything* into params weakens understandibility
 
-
 Which then lead us to these **guidelines for what to put in params:**
 
 - Stranded arguments must be in params
@@ -671,10 +682,29 @@ Which then lead us to these **guidelines for what to put in params:**
   call directly, to visually match the equivalent command-line call and to make
   it clear what should be edited.
 
+.. _decisions-log-location:
+
+Logging, and location of logs
+-----------------------------
+
+Pre-v2.0, log files were usually (but not always) put next to their output
+files. So for example ``sample1_R1.cutadapt.fastq.gz`` would have
+``sample1_R1.cutadapt.fastq.gz.log`` next to it, containing the cutadapt log.
+This cluttered up the output directory.
+
+Logging was also handled inconsistently, where only some rules had a ``log:``
+directive set.
+
+Now, logs are in a ``logs`` subdirectory of each sample.
+
+Snakemake now comes with ``--show-failed-logs``, which helps greatly in
+debugging, and this is set by default in the test runners and in
+``WRAPPER_SLURM``.
+
 .. _decisions-sample-specific-params:
 
-Lack of sample-specific parameters
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+No sample-specific parameters
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Currently if we have samples with different library preps that need different
 arguments for cutadapt, then they need to be split into two separate workflow
@@ -707,22 +737,27 @@ featureCounts can accept a list of BAMs and run everything in one shot, or can
 be run once per sample and then those outputs can be aggregated later.
 Previously, we provided all BAMs to a single all-in-one call of featureCounts.
 However, for paired-end BAMs, featureCounts will internally name sort each BAM
-before counting. It does this serially. The result is possibly substantial
-memory usage and a lot of time.
+before counting. It does this *serially*. The result is possibly substantial
+memory usage and a lot of time as each BAM is internally -- and temporarily --
+name sorted just for featureCounts.
 
-One approach could be to temporarily name-sort BAMs in a separate rule,
-conditional on paired-end reads, and the featureCounts rule would need to have
-conditional input filenames as well. This adds a little bit of complexity for
-the benefit of being able to more finely control resource usage. Another
-approach would be to run featureCounts independently on each BAM, allowing it
-to name-sort independently each one (which would happen in parallel jobs
+One approach would be to run featureCounts independently on each BAM, spawning
+jobs for each sample and allowing
+it to independently name-sort each BAM (which would happen in parallel jobs
 managed by Snakemake), and then manually aggregate the featureCounts output of
-each.
+each. Another approach could be to temporarily name-sort BAMs in a separate
+rule, conditional on paired-end reads, and the featureCounts rule would need to
+have conditional input filenames as well. This adds a little bit of complexity
+for the benefit of being able to more finely control resource usage. 
 
 Turns out the conditional inclusion of a namesorted rule was straightforward:
 an if-clause to choose the input. So it made the most sense to run
 featureCounts once, providing it all samples, and having it use the temporarily
 name-sorted BAMs as input for paired-end experiments.
+
+The temporary name-sorted BAM files does mean that re-running featureCounts
+requires re-name-sorting the BAMs. This was happening anyway in pre-v2.0
+versions but in serial, so now it will at least happen in parallel.
 
 
 .. _decisions-testframework:
@@ -731,21 +766,22 @@ Test framework
 --------------
 
 I had previously thought that the CircleCI tests were annoying to run and
-reproduce locally, so the ``tests/lcdb-wf-test`` script was born. Turns out
-that got rather complicated, and ended up being just as annoying. In the spirit
-of reducing complexity, that test harness script is removed. In part, the new
-reference config simplification allows control over configs from the
-commandline, reducing the need to handle that from the test script.
+reproduce locally. So the ``tests/lcdb-wf-test`` script was born. Turns out that
+got rather complicated, and ended up being just as annoying. In the spirit of
+reducing complexity, that test harness script is removed. A major benefit of the
+new reference config simplification is that it allows control over configs from
+the commandline, reducing the need to handle config file patching from the test
+harness.
 
 rRNA
 ----
-Assessing ribosomal RNA contamination is an important QC step. Different
-annotation sources have different ways of indicating ribosomal RNA. For example,
-Ensembl GTF files typically have "trancript_biotype" attributes on transcript
-featuretypes and "gene_biotype" attributes on gene features, depending on
-version (older versions have separate rRNA featuretypes). FlyBase uses separate
-rRNA feature types. Dictyostelium does not have anything in the GTF. PomBase
-uses the "biotype" attribute.
+Assessing ribosomal RNA contamination is an important QC step. However,
+different annotation sources have different ways of indicating ribosomal RNA.
+For example, Ensembl GTF files typically have "trancript_biotype" attributes on
+transcript featuretypes and "gene_biotype" attributes on gene features,
+depending on version (older versions have separate rRNA featuretypes). FlyBase
+uses separate rRNA feature types. Dictyostelium does not have anything in the
+GTF. PomBase uses the "biotype" attribute.
 
 One way of handling this is to have post-processing steps that extract the rRNA
 features from a GTF (probably defaulting to assuming an Ensembl-like
@@ -754,23 +790,22 @@ features from a GTF (probably defaulting to assuming an Ensembl-like
 to pass to Picard CollectRnaSeqMetrics.
 
 Another way is to bypass the GTF altogether and align to rRNA directly, which is
-what we have historically done here. That strategy is retained. However,
-previously the reference configs would all need an rRNA entry that basically
-did the same thing for each organism, since every model organism we've worked
-with is in the SILVA database. It would download the full SILVA fasta (for
-large and small subunits), grep out the records for our species of interest,
-and build a bowtie2 index out of that. That means this method is more general,
-and arguably more complete, but has its own complexity: we need to download and
-filter the fasta, build the bowtie2 index, and aggregate the results into
-a MultiQC module. This required handling rRNA configuration in the references
-config, which could get confusing.
+what we have historically done here. That strategy is retained.
 
-In the 2.0 refactor, the rRNA fasta does not need to be separately configured.
-It now only needs an organism name and the Snakefile does what was always in
-the references config, which is to use the post-process mechanism to filter the
-fasta from SILVA.
+However, previously the reference configs would all need an rRNA entry that
+basically did the same thing for each organism, since every model organism we've
+worked with is in the SILVA database. It would download the full SILVA fasta
+(for large and small subunits), grep out the records for our species of
+interest, and build a bowtie2 index out of that. That means this method is more
+general, and arguably more complete, but has its own complexity: we need to
+download and filter the fasta, build the bowtie2 index, and aggregate the
+results into a MultiQC module. This required handling rRNA configuration in the
+references config, which could get confusing.
 
-
+Now in the 2.0 refactor, the rRNA fasta no longer needs to be separately
+configured. It now only needs an organism name and the Snakefile does what was
+always in the references config, which is to use the post-process mechanism to
+filter the fasta from SILVA.
 
 Aligners
 --------
@@ -785,7 +820,38 @@ supporting just one (plus a psueodaligner for RNA-seq) makes the workflows and
 config simpler. With the new simplified structure, it's more straightforward
 now to write a custom aligner if needed.
 
+.. _conda-design-decisions:
 
+Conda environments
+------------------
+
+There are two conda environments, one for R (:file:`env-r`) and one for
+everything else (:file:`env`). Removing the whole dependency tree of the R and
+Bioconductor packages from the main environment makes both much faster to
+solve and build, and the workflows themselves never need R.
+
+We use large, per-project top-level environments rather than small per-rule
+environments (Snakemake's ``conda:`` directive). Activating one environment
+gives access to every tool the workflows use, which makes troubleshooting
+easier: there is no need to work out which hashed directory under
+:file:`.snakemake/conda` belongs to which rule. It also lets CI cache two
+environment directories and reuse them across all tests. The cost is building
+the environments up front. Keeping them per project, rather than one shared
+environment, means a project's tools can be updated (or left alone)
+independently of other projects, and anyone with access to the project
+directory can find the environment that was used.
+
+The environments are described twice: :file:`env.yml` and :file:`env-r.yml`
+pin every package exactly, and :file:`include/requirements.txt` and
+:file:`include/requirements-r.txt` list the packages loosely. Deployments use
+the pinned files, because loose specifications can fail to solve or pick up
+broken combinations, for example right after a new R/Bioconductor release.
+The loose files are how the pinned files are regenerated and tested
+(:ref:`howto-update-environments`). YAML files can also specify channels and
+pip packages.
+
+This could change to per-rule environments if that turns out to work better as
+conda and Snakemake evolve.
 
 PEP support
 -----------
@@ -799,12 +865,12 @@ TSV sampletables, forcing a sample column name, and populating the table with
 subsamples. It would be convenient to offload the complexity of handling
 technical replicate configuration to a third-party package like PEP.
 
-However, getting technical replicates to work correctly proved to be tricky,
-due to the way they come in as lists in the resulting dataframe with PEP. While
-it would be possible to fix this, some initial experimentation with this
-suggested that it would actually be adding more complexity, so deferring to
-another package did not result in a net gain in convenience or in complexity
-reduction.
+However, in an initial attempt to use this, getting technical replicates to work
+correctly proved to be tricky, due to the way they come in as lists in the
+resulting dataframe with PEP. While it would be possible to fix this, some
+initial experimentation with this suggested that it would actually be adding
+*more* total complexity, so deferring to another package did not result in a net
+gain in convenience or in complexity reduction.
 
 PEP configs are not ruled out completely, but we might need a rewiring and
 possible rewriting of the ChIP-seq (and possibly RNA-seq) workflows to fully
@@ -836,10 +902,13 @@ replicates that each had duplicates removed, it's possible that we're
 introducing additional duplicates. So we do another round of duplicate removal
 after merging.
 
-The end result of all of this is that we get MultiQC output for all of the
+The end result of all of this -- summing or merging at a later step rather than
+at the fastq or BAM level -- is that we get MultiQC output for all of the
 technical replicates separately. For ChIP-seq, the technical replicate BAMs get
 merged and bigWigs created from them. Currently these do not have separate
 entries in MultiQC. For RNA-seq, technical replicate merging is handled in R.
+
+.. _decisions-plotfingerprint:
 
 Removing built-in support for plotFingerprint
 ---------------------------------------------
@@ -866,9 +935,10 @@ being removed.
 Clearer ChIP-seq config
 -----------------------
 
-For "label", it was not clear that it was the merged name. And even if there
-were no technical replicates in an experiment, it still needed to be filled out
-with copies of the sample name.
+For the previous "label" column, it was not clear that it was used for the
+*merged name*. And even if there were no technical replicates in an experiment,
+it still needed to be filled out with copies of the sample name, which was
+confusing.
 
 Now, ``merged_label`` is an alias for ``label``. If the column is missing
 entirely, or if the value is empty for a row, then the samplename will be used
@@ -881,8 +951,9 @@ For several versions, resources were wrapped with the ``autobump()`` function,
 which would automatically retry jobs with more resources if they failed. Turns
 out this wasn't as helpful as expected, because errors (like syntax errors or
 other mistakes) ended up being a lot more frequent than exceeding resources.
-This resulted in escalating resource allocations and longer run time with no
-need. So the autobump was removed.
+This resulted in unnecessary escalation of resource allocations and longer
+overall run time, even in silly cases like a typo. So the autobump was removed.
+Bumping resource allocation is back to being manually handled.
 
 Cleanup of lib/utils.py
 -----------------------
@@ -916,3 +987,9 @@ dna-seq-gatk-variant-calling
 <https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling>`__
 workflow, the `nf-core/raredisease <https://nf-co.re/raredisease>`__ NextFlow
 pipeline, or the `nf-core/sarek <https://nf-co.re/sarek/>`__ NextFlow pipeline.
+
+.. seealso::
+
+  - :doc:`/explanation/why-lcdb-wf`
+  - :doc:`/how-to/index`
+  - :doc:`/reference/index`
