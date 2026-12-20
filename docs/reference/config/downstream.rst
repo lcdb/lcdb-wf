@@ -258,40 +258,36 @@ not covered here.
        or an MSigDB collection key such as ``H`` or ``C2_CP`` (list them with
        ``lcdbwf:::available_msigdb_keys()``). An unknown MSigDB key stops with
        an error.
-   * - ``kind``
-     - list of strings
-     - ``["OR"]``
-     - Select exactly one method: ``OR`` (overrepresentation) or ``GSEA``
-       (ranked gene set enrichment). Missing settings default to ``OR``.
-   * - ``directions``
-     - list of strings
-     - ``[up, down, changed]``
-     - Which sets of significant genes to test. ``up``: padj < ``alpha`` and
-       log2FC > ``lfc_thresh``; ``down``: log2FC < −``lfc_thresh``;
-       ``changed``: either. For GSEA, must be ``[changed]``; all finite
-       ranking scores are used, without significance or fold-change filtering.
-       OR with any detected LRT contrast also requires ``[changed]``; LRT
-       genes are selected by adjusted p-value alone, ignoring ``lfc_thresh``.
-       This global direction setting applies to Wald contrasts in mixed runs
-       too, but their fold-change filtering remains unchanged.
-   * - ``ranking_column``
-     - string or null
-     - ``null``
-     - GSEA only. Automatically uses final ``stat`` when present, falling back
-       to ``wald_stat`` (the original signed Wald statistic preserved before
-       shrinkage by ``make_results()``). The column used for ranking is stored
-       in each GSEA result's ``params$ranking_column``. Detected LRT results
-       require an explicit custom column, not ``stat``, ``wald_stat`` or
-       ``log2FoldChange``. Empty/all-tied rankings are rejected.
+   * - ``methods``
+     - mapping
+     - See below
+     - Enables enrichment methods using the case-sensitive keys ``OR``
+       (overrepresentation) and ``GSEA`` (ranked gene set enrichment).
+       Both are enabled in the supplied configuration. Remove a method entry
+       to disable it. OR directions must be specified explicitly; GSEA has
+       no direction setting; an empty ``GSEA:`` entry uses defaults.
    * - ``pvalueCutoff``
      - number
      - ``1``
-     - Passed to ``clusterProfiler::enricher()`` or ``clusterProfiler::GSEA()``;
-       terms above it are not reported.
+     - Passed to ``clusterProfiler::enricher()`` and ``clusterProfiler::GSEA()``;
+       filters saved terms, not input genes. Set to ``1`` to disable.
    * - ``qvalueCutoff``
      - number
      - ``1``
-     - Same, for the q-value (``OR`` only).
+     - Passed to ``clusterProfiler::enricher()`` for OR only; ignored by GSEA.
+       Filters saved terms, not input genes. Set to ``1`` to disable.
+   * - ``methods.OR.directions``
+     - list of strings
+     - ``[up, down, changed]``
+     - Non-empty list of ``up``, ``down``, and/or ``changed``, shared
+       by all contrasts. Selects genes using ``main.alpha`` and
+       ``main.lfc_thresh``; ``changed`` includes either direction.
+   * - ``methods.GSEA.ranking_column``
+     - string or null
+     - ``null``
+     - Ranking column; defaults to ``stat``, then preserved ``wald_stat``.
+       Uses all finite scores, without gene-significance filtering; recorded
+       in ``params$ranking_column``. Empty or all-tied rankings are rejected.
    * - ``limit_background_genes``
      - string
      - ``"exclude_zero_in_all"``
@@ -300,6 +296,13 @@ not covered here.
        ``no_filter``: all genes in the annotation; set ``universe_list`` in
        the Rmd to supply your own. Applies only to ``OR``; GSEA uses the
        ranked gene list, not a separate background.
+
+.. note::
+
+   For likelihood ratio tests (LRT) it's unclear what the default should be and
+   whether the additional code complexity to handle functional enrichment for
+   LRT is worth it. The report selects Wald contrasts only, but you can handle
+   LRT contrasts manually -- see :ref:`howto-enrichment-lrt`.
 
 .. seealso::
 

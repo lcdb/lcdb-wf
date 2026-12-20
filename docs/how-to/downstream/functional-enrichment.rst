@@ -6,8 +6,9 @@ Run functional enrichment
 =========================
 
 :file:`workflows/rnaseq/downstream/functional-enrichment.Rmd` tests the
-significant genes of each contrast for over-representation in GO, KEGG,
-Reactome and/or MSigDB gene sets, using ``clusterProfiler::enricher()``.
+tests each contrast for enrichment of GO, KEGG, Reactome and/or MSigDB gene
+sets, using overrepresentation analysis (OR, ``clusterProfiler::enricher()``)
+and gene set enrichment analysis (GSEA, ``clusterProfiler::GSEA()``).
 
 Prerequisites
 -------------
@@ -39,49 +40,45 @@ Steps
    orthologs. List the available keys with
    ``lcdbwf:::available_msigdb_keys()`` in R.
 
-2. Choose which genes to test:
+2. Configure methods under ``functional_enrichment: methods``. The supplied
+   configuration enables both OR and GSEA:
 
-   The default method is ``kind: "OR"``. For ranked gene set enrichment, set
-   ``kind: "GSEA"`` and ``directions: [changed]`` under
-   ``functional_enrichment``. GSEA ranks all finite scores and reports
-   positive and negative normalized enrichment scores in one result. It
-   ignores ``alpha``, ``lfc_thresh``, ``qvalueCutoff`` and the background
-   option in step 3.
+   .. code-block:: yaml
 
-   Leave ``ranking_column: null`` to rank by the final signed ``stat`` column
-   when present, reflecting the test reported in the final results. Some
-   shrinkage methods remove ``stat``, in which case GSEA falls back to
-   a default of ``wald_stat``, the original statistic preserved by
-   ``make_results()`` before shrinkage. To always use the original test, set
-   ``ranking_column: wald_stat``; to prioritize effect size, set
-   ``ranking_column: log2FoldChange`` (using shrunken effects when available).
+       methods:
+         OR:
+           directions: [up, down, changed]
+         GSEA:
+           ranking_column: null
 
-   Each GSEA result records the resolved column in
-   ``result@params$ranking_column``, including when selected automatically.
+   Configure how you want to report terms by setting a significance threshold.
+   ``pvalueCutoff`` applies to both OR and GSEA; ``qvalueCutoff`` applies only
+   to OR. These are passed to clusterProfiler and affect saved results, tables
+   and plots. Set both to ``1`` to retain terms regardless of significance,
+   which can be helpful for seeing trends in the terms even if not significant.
 
-   For LRT, the statistic is unsigned and we set LRT log2 fold changes to 0 by
-   convention. You could provide a custom column, or use overrepresentation
-   (OR) instead of GSEA.
+   Remove/comment out a method entry to disable it.
 
-   For overrepresentation:
+   For OR, use ``methods: OR: directions`` to select ``up``,
+   ``down``, and/or ``changed``. Gene selection uses ``main: alpha``
+   and ``main: lfc_thresh``.
 
-   - ``main: alpha`` and ``main: lfc_thresh`` set the adjusted p-value and
-     log2 fold change cutoffs (:ref:`ref-config-downstream-main`).
-   - ``functional_enrichment: directions`` selects ``up``, ``down`` and/or
-     ``changed``.
+   GSEA has no direction setting. It ranks all finite scores and reports
+   positive and negative normalized enrichment scores in one result,
+   without significance or fold-change filtering. It does not use the OR
+   background settings.
 
-   If any contrast uses an LRT, set ``directions: [changed]``. LRT gene
-   selection uses only ``padj < main: alpha``, ignoring the fold-change
-   threshold and the zeroed fold changes. Directional LRT requests fail
-   explicitly rather than returning an empty gene set. Directions are
-   currently global, so mixed Wald/LRT runs use ``changed`` for every
-   contrast; Wald contrasts still apply their fold-change threshold.
+   Leave ``GSEA:`` empty or set ``methods: GSEA: ranking_column: null``
+   to rank by ``stat`` when present, or ``wald_stat`` otherwise. To select
+   a column explicitly, set ``ranking_column`` to its name. Each result
+   records the selected column in ``result@params$ranking_column``.
 
 3. Choose the background (``limit_background_genes``). The default,
    ``exclude_zero_in_all``, uses genes with at least one read in the dds
    object behind each contrast. To supply your own, set it to ``no_filter``
    and assign ``universe_list`` in the ``background_prep`` chunk: a named list
-   with one vector of gene IDs per name in ``res_list``.
+   with one vector of gene IDs per name in ``enrichment_results`` (the
+   report's Wald-only subset of ``res_list``).
 
 4. Render:
 
@@ -92,9 +89,46 @@ Steps
        Rscript -e "rmarkdown::render('functional-enrichment.Rmd')"
 
    This writes :file:`functional-enrichment.html`, with a dotplot, enrichment
-   map and gene-concept network for each contrast, direction and ontology, and
+   map and gene-concept network for each method, contrast, direction and ontology, and
    adds ``enrich_list`` to :file:`combined-raw.Rds` and the enrichment results
-   to :file:`combined.Rds`.
+   to :file:`combined.Rds`. Results in ``enrich_list`` are nested by method,
+   contrast, direction, and ontology. Application entries in
+   :file:`combined.Rds` use method-prefixed names and retain their source
+   contrast in the ``res`` field.
+
+.. _howto-enrichment-lrt:
+
+Use the helpers with LRT results
+--------------------------------
+
+The report excludes LRT contrasts, because LRT results do not have a logical
+up/down or obvious ranking metric. You can handle this manually by using
+``lcdbwf:::run_enricher()`` or ``lcdbwf:::enrich_test()``:
+
+- For OR, select only ``changed``. LRT gene selection uses adjusted p-values
+  alone, ignoring the fold-change threshold. ``up`` and ``down`` are not
+  supported because an omnibus LRT has no single direction.
+- For GSEA, set ``methods: GSEA: ranking_column`` explicitly. Choose a
+  appropriate ranking; an unsigned LRT statistic does not
+  have the signed interpretation of a Wald statistic. For an unsigned
+  ranking (say, pvalue), call ``enrich_test(..., kind="GSEA",
+  scoreType="pos")`` to pass the appropriate scoring option to clusterProfiler.
+- Supply backgrounds named to match exactly the results passed to
+  ``run_enricher()``, not the full report results if you selected a subset.
+
+For example:
+
+.. code-block:: r
+
+   lrt_results <- res_list[c("lrt_time", "lrt_treatment")]
+   lrt_backgrounds <- universe_list[names(lrt_results)]
+
+   lrt_enrich_list <- lcdbwf:::run_enricher(
+       res_list = lrt_results,
+       ontology_list = ontology_list,
+       config = config,
+       universe_list = lrt_backgrounds
+   )
 
 Adjust the plots
 ----------------
@@ -112,9 +146,9 @@ for example while testing the rest of the pipeline.
 Speed it up
 -----------
 
-Enrichment runs once per contrast × direction × ontology, so it can be slow.
+Enrichment runs once per method × contrast × direction × ontology, so it can be slow.
 The ``ontology_prep``, ``background_prep`` and ``enrich`` chunks are cached
-separately, so changing a contrast doesn't re-download the gene sets. Enable
+separately, so changing a contrast doesn't trigger a re-download of the annotations. Enable
 ``parallel`` (:ref:`ref-config-downstream-parallel`) and render on a compute
 node (:ref:`howto-downstream-render`).
 

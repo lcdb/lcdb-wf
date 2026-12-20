@@ -110,7 +110,7 @@ plotting:
 # Configure parallelization here.
 parallel:
 
-  parallel: FALSE
+  parallel: TRUE
 
   # If "cores" is an integer, use that many cores.
   #
@@ -122,7 +122,9 @@ parallel:
   # `OMP_NUM_THREADS=1` to prevent some R parallelization code from trying to
   # grab all cores on the node, even though you were only allocated a subset by
   # the batch scheduler.
-  cores: "SLURM_CPUS_PER_TASK"
+  # cores: 2 # [enable for test]
+  cores: "SLURM_CPUS_PER_TASK"  # [disable for test]
+
 
 # TOGGLE -----------------------------------------------------------------------
 # This section provides an easy way to turn on or off entire parts of the
@@ -197,6 +199,12 @@ annotation:
 # functional_enrichment.Rmd
 functional_enrichment:
 
+  # Cutoffs for reporting enriched terms (not for filtering input genes). Set
+  # to 1 to report all terms. pvalueCutoff applies to OR and GSEA; qvalueCutoff
+  # applies to OR only.
+  pvalueCutoff: 1
+  qvalueCutoff: 1
+
   ontologies:
     # Standard Gene Ontology
     "BP": "GO Biological Process"
@@ -224,35 +232,19 @@ functional_enrichment:
     #"C8": "MSigDB cell-type-specific gene sets"
     #"H": "MSigDB hallmark gene sets"
 
-  # Select "OR" for overrepresentation or "GSEA" for ranked gene set
-  # enrichment. GSEA only accepts a direction of "changed"; it ranks all
-  # finite scores, ignoring alpha, lfc_thresh and background options.
-  kind:
-    - "OR"
-
-  # GSEA only: null uses the final stat column when present, falling back to
-  # wald_stat (the original signed Wald statistic preserved by make_results
-  # before shrinkage). Set a column name to select it exactly: wald_stat for
-  # the original test, or log2FoldChange for (possibly shrunken) effect
-  # sizes. LRT results require a custom ranking column because stat is
-  # unsigned, and the
-  # reported log2FoldChange is not an omnibus effect. Prefer a Wald contrast
-  # for directional GSEA. Empty/all-tied rankings are rejected.
-  ranking_column: null
-
-  # Options here are "up", "down" or "changed". If any OR contrast uses an
-  # LRT, directions must be ["changed"]. LRT genes are selected by padj only,
-  # otherwise regular Wald contrasts keep their fold-change filtering
-  directions:
-    - "up"
-    - "down"
-    - "changed"
-
-  # Terms above these cutoffs will not be reported (qvalueCutoff is OR only).
-  # Set to 1 if you're fine getting plots even with no statistically
-  # significant terms.
-  pvalueCutoff: 1
-  qvalueCutoff: 1
+  # Enrichment methods to run. Delete an entry to disable that method.
+  #   OR: overrepresentation of significant genes (selected with main.alpha
+  #       and main.lfc_thresh) for each direction listed: up, down, changed.
+  #   GSEA: ranked gene set enrichment using all genes; no direction setting.
+  #       An empty "GSEA:" entry uses the defaults.
+  # The report runs both methods on Wald contrasts only.
+  methods:
+    OR:
+      directions: ["up", "down", "changed"]
+    GSEA: # [disable for test]
+      # Results column used to rank genes. null uses stat, or wald_stat if
+      # stat is absent (e.g., removed by shrinkage).
+      ranking_column: null  # [disable for test]
 
   # This sets the `universe` argument of the `enricher` function to choose an option how to limit
   # background genes. Choose one from the following options:

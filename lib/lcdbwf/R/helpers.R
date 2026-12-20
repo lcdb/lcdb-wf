@@ -526,6 +526,10 @@ nested.lapply <- function(x, subfunc, ...){
 #'     ...
 #'  )
 #'
+#' `enrich_list` may also be the method-nested output of `run_enricher()`
+#' (top-level keys "OR" and/or "GSEA"); it is converted with
+#' `enrichment_for_app()` to the format above.
+#'
 #'
 compose_results <- function(res_list=NULL,
                             dds_list=NULL,
@@ -655,8 +659,15 @@ compose_results <- function(res_list=NULL,
   if (!is.null(enrich_list)){
     message('\n2. Processing enrich_list')
 
-    message('\t- Checking enrich_list names against res_list names')
     res_names <- names(obj$res)
+    # If enrich_list came straight from run_enricher() (top-level names are
+    # only OR/GSEA and are not contrast names), flatten it first.
+    if (length(enrich_list) && all(names(enrich_list) %in% c('OR', 'GSEA')) &&
+        !any(names(enrich_list) %in% res_names)){
+      enrich_list <- enrichment_for_app(enrich_list)
+    }
+
+    message('\t- Checking enrich_list names against res_list names')
     enrich_names <- names(enrich_list)
     enrich_not_res <- setdiff(enrich_names, res_names)
     if (length(enrich_not_res) > 0){
