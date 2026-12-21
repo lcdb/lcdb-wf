@@ -67,12 +67,23 @@ Steps
    See :ref:`howto-downstream-functional-enrichment` and
    :ref:`howto-downstream-gene-patterns`.
 
+.. _howto-downstream-clear-cache:
+
 Re-render after changes
 -----------------------
 
 Most chunks are cached (in :file:`rnaseq_cache/`). Re-rendering only re-runs
-chunks whose code, or config sections they depend on, changed. A change to the
-sample table or to :file:`featurecounts.txt` invalidates every cached chunk.
+chunks whose code, or config sections they depend on, changed. The
+``cache_inputs`` chunk invalidates every cached chunk when any of these change:
+the contents of the sample table; the timestamp of :file:`featurecounts.txt`
+or any Salmon :file:`quant.sf` file, or adding or removing one; ``colData`` as prepared in ``coldata_setup``; or the
+``main``, ``toggle: salmon`` or ``annotation`` config sections. To use count
+files in other locations, edit ``featurecounts_file`` and ``salmon_pattern`` in
+``cache_inputs``.
+
+Some changes are not tracked. Delete the cache after changing the contents of a
+per-object ``filename`` in ``dds_list``, the ``lcdbwf`` helper code, or
+annotation databases without a config change.
 
 To force everything to re-run, for example before producing the final report,
 delete the cache:

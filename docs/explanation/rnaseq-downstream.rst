@@ -89,9 +89,10 @@ Caching and the config
 Many chunks pass a section of the config as a chunk option, e.g.
 ``config=config$main``. knitr includes chunk options in the cache key, so
 changing a value in that section of :file:`config.yaml` re-runs exactly the
-chunks that use it. The ``global_options`` chunk also adds the modification
-times of the sample table and :file:`featurecounts.txt` to every chunk, so new
-counts invalidate the whole cache.
+chunks that use it. The ``cache_inputs`` chunk also adds the input count files,
+sample metadata and import settings to every later chunk, so changing those
+invalidates the whole analysis. See :ref:`howto-downstream-clear-cache` for
+what is not tracked.
 
 What :file:`rnaseq.Rmd` does, chunk by chunk
 --------------------------------------------
@@ -103,13 +104,16 @@ What :file:`rnaseq.Rmd` does, chunk by chunk
    * - Chunk
      - Purpose
    * - ``global_options``
-     - knitr options and the cache dependencies on input files.
+     - General knitr options.
    * - ``lcdbwf``, ``libraries``, ``config``
      - Load the helper package, libraries, :file:`config.yaml` and
        :file:`text.yaml`; set up parallelization.
    * - ``coldata_setup``
      - Read the sample table into ``colData``. Edit here to add columns or set
        factor levels.
+   * - ``cache_inputs``
+     - Set the count file paths and add inputs and import settings to the
+       cache key of every later chunk.
    * - ``dds_initial``
      - An object with design ``~1`` and its variance-stabilized counts
        (``blind=TRUE``), used only for QC.

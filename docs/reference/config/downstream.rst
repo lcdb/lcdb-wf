@@ -13,7 +13,9 @@ Relative paths are relative to :file:`workflows/rnaseq/downstream/`, the
 directory the Rmd files are rendered from.
 
 Many chunks are cached; a chunk re-runs when the config sections passed to its
-``config=`` chunk option change.
+``config=`` chunk option change. In :file:`rnaseq.Rmd`, changes to ``main``,
+``toggle: salmon`` or ``annotation`` re-run the whole analysis; see
+:ref:`howto-downstream-clear-cache`.
 
 The text shown in the report comes from :file:`downstream/text.yaml`, which is
 not covered here.

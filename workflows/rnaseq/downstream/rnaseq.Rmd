@@ -12,10 +12,7 @@ output:
 # Sets up global options for rendering RMarkdown into HTML.
 knitr::opts_chunk$set(
     warning=FALSE,
-    message=FALSE,
-    cache.extra_file_dep_1 = file.info('../config/sampletable.tsv')$mtime,
-    cache.extra_file_dep_2 = file.info('../data/rnaseq_aggregation/featurecounts.txt')$mtime,
-    cache.extra_file_dep_4 = file.info('../data/rnaseq_samples/*/*.salmon/quant.sf')$mtime
+    message=FALSE
 )
 ```
 
@@ -87,12 +84,32 @@ colData <- read.table(config$main$sampletable, sep='\t', header=TRUE, stringsAsF
 rownames(colData) <- colData[,1]
 ```
 
-```{r dds_initial, cache=TRUE, config=c(config$main, config$toggle$salmon)}
+```{r cache_inputs, include=FALSE, cache=FALSE}
+# Add the hash of the sampletable and the modification times of featureCounts
+# and salmon quantification files to the cache of all chunks that follow.
+featurecounts_file <- '../data/rnaseq_aggregation/featurecounts.txt'
+salmon_pattern <- '../data/rnaseq_samples/__SAMPLENAME__/__SAMPLENAME__.salmon/quant.sf'
+count_files <- c(featurecounts_file,
+                 Sys.glob(gsub('__SAMPLENAME__', '*', salmon_pattern)))
+
+knitr::opts_chunk$set(cache.inputs=list(
+    sampletable=tools::md5sum(config$main$sampletable),
+    counts=setNames(file.mtime(count_files), count_files),
+    coldata=colData,
+    main=config$main,
+    salmon_toggle=config$toggle$salmon,
+    annotation=config$annotation
+))
+```
+
+```{r dds_initial, cache=TRUE}
 # Convert featureCounts gene-level counts into DESeq2 object, and run
 # variance-stabilizing transform.
 dds_initial <- lcdbwf:::make_dds(
   list(sampletable=colData, design=~1),
   config=config,
+  featureCounts=featurecounts_file,
+  salmon_pattern=salmon_pattern,
   parallel=config$parallel$parallel
 )
 vsd <- varianceStabilizingTransformation(dds_initial, blind=TRUE)
@@ -186,7 +203,9 @@ lst <- list(
                 test='LRT')
             # ------------------------------------------------------------------
           )
-dds_list <- map(lst, lcdbwf:::make_dds, config=config, parallel=config$parallel$parallel)
+dds_list <- map(lst, lcdbwf:::make_dds, config=config,
+                featureCounts=featurecounts_file, salmon_pattern=salmon_pattern,
+                parallel=config$parallel$parallel)
 ```
 
 
