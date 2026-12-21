@@ -51,7 +51,23 @@ else:
 cmds = "SEACR_1.3.sh {ip_bedgraph} {background} {normalization} relaxed $(dirname {snakemake.output})/peaks"
 shell(cmds + ' {log}')
 output = os.path.join(os.path.dirname(snakemake.output[0]), "peaks.relaxed.bed")
-shell('''awk '{{OFS="\t"; print $1,$2,$3,".",$4,"."}}' {output} > {snakemake.output.bed}''')
+
+# Clean up output: remove negative coords, clip to the genome, then sort.
+bed6 = os.path.join(outdir, 'peaks.bed6.tmp')
+genome_bed = os.path.join(outdir, 'peaks.genome.tmp')
+clipped_bed = os.path.join(outdir, 'peaks.clipped.tmp')
+shell('''awk '{{OFS="\t"; print $1,$2,$3,".",$4,"."}}' {output:q} > {bed6:q}''')
+shell(
+    """awk -F "\\t" '{{OFS="\\t"; print $1, "0", $2}}' """
+    "{snakemake.input.chromsizes:q} > {genome_bed:q}"
+)
+shell(
+    "export LC_COLLATE=C; "
+    """awk -F "\\t" '{{OFS="\\t"; if (($2>0) && ($3>0)) print $0}}' {bed6:q} | """
+    "bedtools intersect -a - -b {genome_bed:q} > {clipped_bed:q} "
+    "&& bedSort {clipped_bed:q} {snakemake.output.bed:q} "
+    "&& rm {bed6:q} {clipped_bed:q} {genome_bed:q}"
+)
 
 # TODO: implement the bedgraph creation as a separate rule that runs if any seacr are configured.
 # TODO: seacr creates tmp files in the working directory, which clutter the
