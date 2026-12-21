@@ -89,12 +89,12 @@ if(!'degpatterns_list' %in% names(obj)){
 }
 ```
 
-```{r ontology_prep, cache=TRUE, config=list(genus_species=config$annotation$genus_species, keytype=config$annotation$keytype, orgdb_key_override=config$annotation$orgdb_key_override, ontologies=config$functional_enrichment$ontologies, test=config$toggle$test), eval=config$toggle$functional_enrichment}
+```{r ontology_prep, cache=TRUE, config=list(genus_species=config$annotation$genus_species, keytype=config$annotation$keytype, orgdb_key_override=config$annotation$orgdb_key_override, ontologies=config$functional_enrichment$ontologies, test=config$toggle$test)}
 # Prepare only configured ontologies.
 ontology_list <- lcdbwf:::get_ontology_list(config)
 ```
 
-```{r background_prep, cache=TRUE, config=config$functional_enrichment$limit_background_genes, eval=config$toggle$functional_enrichment, cache.extra=list(dds_list=dds_list, result_dds=lapply(enrichment_results, function(x) x$dds))}
+```{r background_prep, cache=TRUE, config=config$functional_enrichment$limit_background_genes, cache.extra=list(dds_list=dds_list, result_dds=lapply(enrichment_results, function(x) x$dds))}
 # Define background gene pool for overrepresentation analysis
 univ_option <- config$functional_enrichment$limit_background_genes
 
@@ -112,7 +112,7 @@ if (univ_option == "exclude_zero_in_all") {
 ```
 
 
-```{r enrich, cache=TRUE, eval=config$toggle$functional_enrichment, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=list(dds_list, enrichment_results=enrichment_results)}
+```{r enrich, cache=TRUE, config=list(main=config$main, functional_enrichment=config$functional_enrichment, label_column=config$annotation$label_column), dependson=c('ontology_prep', 'background_prep'), cache.extra=list(dds_list, enrichment_results=enrichment_results)}
 enrich_list <- lcdbwf:::run_enricher(
   res_list = enrichment_results,
   ontology_list = ontology_list,
