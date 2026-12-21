@@ -1,5 +1,6 @@
 import os
 import glob
+from numbers import Real
 from snakemake import shell
 
 log = snakemake.log_fmt_shell()
@@ -28,11 +29,26 @@ def bam_to_pe_bedgraph(bam):
     )
     return fragments_bedgraph
 
+# If no control, make sure a threshold was passed before continuing
+if not snakemake.input.control:
+    threshold = snakemake.params.block.get('threshold')
+    if isinstance(threshold, bool) or not isinstance(threshold, Real) or not 0 < threshold < 1:
+        raise ValueError(
+            "Control-free SEACR run {!r} requires a numeric 'threshold' "
+            "strictly between 0 and 1.".format(label)
+        )
+
 ip_bedgraph = bam_to_pe_bedgraph(snakemake.input.ip[0])
-control_bedgraph = bam_to_pe_bedgraph(snakemake.input.control[0])
+control_bedgraph = None
+if snakemake.input.control:
+    control_bedgraph = bam_to_pe_bedgraph(snakemake.input.control[0])
+    background = control_bedgraph
+    normalization = 'norm'
+else:
+    background = threshold
+    normalization = 'non'
 
-
-cmds = "SEACR_1.3.sh {ip_bedgraph} {control_bedgraph} norm relaxed $(dirname {snakemake.output})/peaks"
+cmds = "SEACR_1.3.sh {ip_bedgraph} {background} {normalization} relaxed $(dirname {snakemake.output})/peaks"
 shell(cmds + ' {log}')
 output = os.path.join(os.path.dirname(snakemake.output[0]), "peaks.relaxed.bed")
 shell('''awk '{{OFS="\t"; print $1,$2,$3,".",$4,"."}}' {output} > {snakemake.output.bed}''')
@@ -42,4 +58,6 @@ shell('''awk '{{OFS="\t"; print $1,$2,$3,".",$4,"."}}' {output} > {snakemake.out
 # main workflow dir. They do appear to be cleaned up afterwards., but it would
 # be better to set the working directory to the peak-calling dir so that the
 # clutter only happens there.
-shell('rm {ip_bedgraph} {control_bedgraph}')
+shell('rm {ip_bedgraph}')
+if control_bedgraph is not None:
+    shell('rm {control_bedgraph}')
