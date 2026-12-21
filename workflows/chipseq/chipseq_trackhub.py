@@ -82,6 +82,7 @@ subgroups.append(
         name='algorithm', label='algorithm', mapping={
             'macs': 'macs',
             'epic2': 'epic2',
+            'seacr': 'seacr',
             'NA': 'NA',
         }))
 
