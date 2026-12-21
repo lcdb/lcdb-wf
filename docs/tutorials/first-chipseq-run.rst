@@ -47,6 +47,9 @@ data:
 
 The ChIP-seq FASTQs are now in :file:`workflows/chipseq/data/example_data/`.
 
+See :ref:`howto-deploy` and :ref:`ref-deploy-cli` for deployment options, and
+:ref:`howto-conda-envs` for environment management and installation help.
+
 2. Look at the sample table
 ---------------------------
 
@@ -79,6 +82,10 @@ with an empty label keep their own name. That gives six merged libraries:
 (``label`` is the older name of this column; new sample tables use
 ``merged_label``. Both work.)
 
+See :ref:`howto-technical-replicates` for how merging works, and
+:ref:`chipseq-sampletable` for the sample table columns and IP/control matching.
+To prepare a table for your own data, follow :ref:`howto-make-sampletable`.
+
 3. Look at the peak-calling config
 ----------------------------------
 
@@ -105,11 +112,16 @@ Each run has a ``label`` for its output directory, a peak caller
 MACS and three with epic2. Some pool both wing disc replicates, and one has no
 control.
 
+See :ref:`howto-configure-peak-calling` for choosing IPs, controls and pooled
+replicates, and :ref:`ref-config-chipseq` for all ChIP-seq settings and peak
+caller options.
+
 4. Dry run, then run
 --------------------
 
 The ChIP-seq config already includes the genome, so no extra config file is
-needed:
+needed. For choosing a genome for your own data, see
+:ref:`howto-configure-references`.
 
 .. code-block:: bash
 
@@ -142,6 +154,9 @@ After about 10–20 minutes it ends with:
 .. code-block:: text
 
     117 of 117 steps (100%) done
+
+For full-size datasets rather than this low-memory example, see
+:ref:`howto-run-on-cluster`. If a job fails, see :ref:`howto-troubleshooting`.
 
 5. Look at the results
 ----------------------
@@ -178,6 +193,9 @@ own output files. Count the peaks in one run:
 .. code-block:: bash
 
     wc -l data/chipseq_peaks/macs/gaf-embryo-1/peaks.bed
+
+See :ref:`ref-outputs-chipseq` for the complete output layout and
+:ref:`exp-chipseq-workflow` for the processing steps behind these files.
 
 6. Add a peak-calling run
 -------------------------

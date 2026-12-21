@@ -18,18 +18,17 @@ What you need
 -------------
 
 - Linux, with 2 or more cores, 8 GB of RAM and about 10 GB of free disk
-  (mostly for the conda environment).
+  (mostly for the conda environment). On an HPC system, you can do this on an
+  interactive node with sufficient resources; see :ref:`howto-run-on-cluster`
+  for running real data on a cluster.
 - `conda <https://docs.conda.io/en/latest/>`_ with the bioconda channel set
   up (`instructions <https://bioconda.github.io/#usage>`_).
-- ``git``, ``rsync`` and ``wget``.
-- Internet access.
-
-Allow about an hour, most of it waiting for the conda environment to build.
+- ``git``, ``rsync`` and ``wget`` installed.
 
 1. Get lcdb-wf
 --------------
 
-Make a directory to work in, and clone lcdb-wf into it:
+Make a temporary directory to work in, and clone lcdb-wf into it:
 
 .. code-block:: bash
 
@@ -37,18 +36,18 @@ Make a directory to work in, and clone lcdb-wf into it:
     cd ~/lcdb-tutorial
     git clone https://github.com/lcdb/lcdb-wf.git
 
-This clone is the *source*. You don't run analyses in it; you deploy from it
-into a separate project directory.
+This clone is the *source*. You **don't run analyses in it**; you deploy from
+here into a separate project directory. Which brings us to:
 
 2. Deploy a project
 -------------------
 
+Deploy from :file:`lcdb-wf/deploy.py` to where you want to do the analysis, say
+:file:`rnaseq-project`:
+
 .. code-block:: bash
 
     python lcdb-wf/deploy.py --dest rnaseq-project --flavor rnaseq
-
-(If this fails with ``No module named 'distutils'``, your Python is 3.12 or
-later without ``setuptools``; use an older Python, or install ``setuptools``.)
 
 This copies the RNA-seq workflow and the files it needs into
 :file:`rnaseq-project`:
@@ -69,8 +68,8 @@ This copies the RNA-seq workflow and the files it needs into
             ├── downstream/
             └── rnaseq_trackhub.py
 
-Now build the main conda environment, which has Snakemake and all the tools
-the workflow uses. This is the slow step:
+Now move to the project directory and build the main conda environment, which
+has Snakemake and all the tools the workflow uses. This may take a few minutes:
 
 .. code-block:: bash
 
@@ -86,10 +85,16 @@ Your prompt now shows the environment's path. Check that Snakemake is there:
 
 It prints a version number of 8 or higher.
 
+For deployment options and updating a project later, see :ref:`howto-deploy`
+and :ref:`ref-deploy-cli`. For environment management and installation
+troubleshooting, see :ref:`howto-conda-envs`.
+
 3. Get the example data
 -----------------------
 
-The source clone has a script that copies the example data into a project:
+The *source clone* has a script that copies the example data into a project.
+You won't need this when working with real data, so it is not copied as part of
+the deployment:
 
 .. code-block:: bash
 
@@ -102,7 +107,8 @@ example data into :file:`workflows/chipseq/`; you can ignore that.)
 4. Look at the configuration
 ----------------------------
 
-Change to the workflow directory. You run Snakemake from here:
+Change to the workflow directory for rnaseq. We will be running Snakemake from
+here, but we need to configure first.
 
 .. code-block:: bash
 
@@ -125,8 +131,11 @@ The sample table lists the samples, one per row:
     sample6	haltere	SE	data/example_data/rnaseq_sample6.fq.gz
 
 The first column is the sample name, and ``orig_filename`` is where each FASTQ
-is. ``group`` is metadata that the workflow ignores but the downstream
-analysis uses.
+is *relative to the Snakefile*. ``group`` is metadata that the workflow ignores
+but the downstream analysis uses. Paired-end data is supported, but for
+simplicity we are just using a single-end version of the test data here.
+See :ref:`howto-make-sampletable` for preparing your own table and
+:ref:`rnaseq-sampletable` for the supported columns and paired-end format.
 
 The config file points to the sample table and says how the libraries were
 made:
@@ -141,9 +150,13 @@ made:
     stranded: 'fr-firststrand'     # for dUTP libraries
     ...
 
+See :ref:`ref-config-rnaseq` for the RNA-seq settings, including the allowed
+``stranded`` values.
+
 The config doesn't say which genome to use. lcdb-wf keeps ready-made reference
 configurations in :file:`include/reference_config_templates/`, and you add
-one when you run Snakemake. For this tutorial, use the small test genome:
+one when you run Snakemake. For this tutorial, we will use the small test
+genome whose config looks like this:
 
 .. code-block:: bash
 
@@ -161,10 +174,16 @@ one when you run Snakemake. For this tutorial, use the small test genome:
       url: "https://raw.githubusercontent.com/lcdb/lcdb-test-data/master/data/annotation/dm6.small.gtf"
       postprocess: 'lib.utils.gzipped'
 
+For other genomes, see :ref:`howto-configure-references` and the available
+:ref:`ref-reference-templates`. The reference config keys are described in
+:ref:`ref-config-references`.
+
 5. Do a dry run
 ---------------
 
-A dry run (``-n``) shows what Snakemake would do, without doing it:
+A dry run (``-n``) shows what Snakemake would do, without doing it. The
+Snakefile will read the :file:`config/config.yaml` file by default, and we can
+include our reference config on top of that:
 
 .. code-block:: bash
 
@@ -191,18 +210,24 @@ It lists every job and ends with a summary like this:
 
 That's 143 jobs: download and index the references, then trim, align, count
 and QC each of the six samples, and combine the QC into one report.
+See :ref:`exp-rnaseq-workflow` for the processing steps and why they are used.
 
 6. Run the workflow
 -------------------
 
-The Snakefile is set up for real data. Some tools are told to use 20 GB of
-memory or more, which a small machine doesn't have. lcdb-wf's tests use
-a script, :file:`run_test.sh`, that swaps in low-memory settings and then runs
-Snakemake. Copy it, and the helper it uses, from the source clone:
+The Snakefile is set up for real data. Some tools are configured to use 20 GB
+of memory or more, which a small machine doesn't have. For running real data
+on a cluster, see :ref:`howto-run-on-cluster`. For this tutorial, we'll use
+lcdb-wf's test script, :file:`run_test.sh`, which swaps in low-memory settings
+and then runs
+Snakemake. For this test we will again copy over files from the *source*:
 
 .. code-block:: bash
 
+    # Copy the test script
     cp ../../../lcdb-wf/workflows/rnaseq/run_test.sh .
+
+    # Copy over the preprocessor that script expects
     mkdir -p ../../ci
     cp ../../../lcdb-wf/ci/preprocessor.py ../../ci/
 
@@ -213,9 +238,10 @@ with 2 cores (``-j 2``):
 
     ./run_test.sh -j 2
 
-Snakemake prints each job as it starts and finishes. The first jobs download
-the genome and the SILVA rRNA database (a few hundred MB). The run takes about
-15–30 minutes and ends with:
+Snakemake prints each job as it starts and finishes. For example some of the
+first jobs download the genome and the SILVA rRNA database (a few hundred MB).
+If you have more resources (like more than 2 CPUs) then you can set ``-j`` to
+use more CPUs. With 2 CPUs the run takes less than 10 minutes and ends with:
 
 .. code-block:: text
 
@@ -261,6 +287,10 @@ coverage tracks you can load into a genome browser.
 **References.** :file:`references/` has the genome, annotation and the STAR,
 Salmon and rRNA indexes built for this run.
 
+See :ref:`ref-outputs-rnaseq` for the complete output layout and
+:ref:`ref-outputs-references` for the reference files and indexes. To publish
+coverage tracks for a genome browser, see :ref:`howto-track-hubs`.
+
 8. Change a setting and re-run
 ------------------------------
 
@@ -270,7 +300,7 @@ Run the workflow again:
 
     ./run_test.sh -j 2
 
-Snakemake reports that there is nothing to be done: all outputs are up to date.
+Snakemake reports that there is nReferenceothing to be done: all outputs are up to date.
 
 Now pretend you weren't sure about the strandedness. Open
 :file:`config/config.yaml` in a text editor, change ``stranded:`` to
@@ -298,8 +328,12 @@ Where to go next
 ----------------
 
 - Analyze these counts in R: :ref:`tut-rnaseq-downstream`.
-- Set up your own project: :ref:`howto-deploy`, :ref:`howto-make-sampletable`,
-  :ref:`howto-configure-references`, :ref:`howto-determine-strandedness`.
+- Set up your own project:
+
+  - :ref:`howto-deploy`
+  - :ref:`howto-make-sampletable`
+  - :ref:`howto-configure-references`
+  - :ref:`howto-determine-strandedness`
 - Run real data on a cluster: :ref:`howto-run-on-cluster`.
 - What the workflow does and why: :ref:`exp-rnaseq-workflow`.
 - Every output file: :ref:`ref-outputs-rnaseq`.

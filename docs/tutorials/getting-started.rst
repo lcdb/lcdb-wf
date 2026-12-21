@@ -27,7 +27,8 @@ Quick start
 1. Deploy
 ---------
 
-See :ref:`deploy`.
+See :ref:`howto-deploy` for deployment steps and :ref:`ref-deploy-cli`
+for all command-line options.
 
 2. Configure
 ------------
@@ -40,6 +41,10 @@ For your workflow of interest (see :ref:`exp-rnaseq-workflow` and
 - Edit :file:`config/config.yaml`. This is also workflow-specific, but at least
   points to the reference files (genome fasta). See :ref:`config`.
 
+For step-by-step help with your own data, see :ref:`howto-make-sampletable`
+and :ref:`howto-configure-references`. For RNA-seq, also check the library
+strandedness with :ref:`howto-determine-strandedness`.
+
 3. Run
 ------
 
@@ -51,6 +56,9 @@ For your workflow of interest (see :ref:`exp-rnaseq-workflow` and
     starting, and will immediately crash if not enough is available. The STAR
     index building will continue to consume RAM and the machine may become
     sluggish and eventually crash.
+
+For creating and activating the project environments, see
+:ref:`howto-conda-envs`.
 
 Activate the environment and navigate to your workflow:
 
@@ -67,6 +75,8 @@ Activate the environment and navigate to your workflow:
     snakemake --use-conda -j 8
 
 For cluster execution (recommended), see :ref:`howto-run-on-cluster`.
+If a job fails, see :ref:`howto-troubleshooting` for finding logs and
+resolving common errors.
 
 4. Downstream analyses
 ----------------------

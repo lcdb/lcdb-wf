@@ -10,8 +10,8 @@ functional enrichment.
 What you need
 -------------
 
-- The finished project from :ref:`tut-first-rnaseq-run`, in
-  :file:`~/lcdb-tutorial/rnaseq-project`.
+- The finished project from :ref:`tut-first-rnaseq-run`, here we assume it is
+  in :file:`~/lcdb-tutorial/rnaseq-project`.
 - About 5 GB more disk for the R environment.
 - Internet access: the analysis downloads *Drosophila* annotation from
   Bioconductor's AnnotationHub the first time.
@@ -27,6 +27,9 @@ Bioconductor. From the top of the project:
     cd ~/lcdb-tutorial/rnaseq-project
     conda env create -p ./env-r --file env-r.yml
     conda activate ./env-r
+
+See :ref:`howto-conda-envs` for managing the R environment or using it with
+RStudio, and :ref:`conda-troubleshooting` if installation fails.
 
 2. Configure the analysis
 -------------------------
@@ -73,7 +76,10 @@ only ``BP`` is left:
       ...
       # "Reactome": "Reactome Pathways" # [disable for test]
 
-Save the file.
+Save the file. See :ref:`ref-config-downstream-annotation` for annotation
+settings and :ref:`ref-config-downstream-functional-enrichment` for enrichment
+options. For adapting the analysis to your own project, follow
+:ref:`howto-downstream-render`.
 
 3. Look at the analysis code
 ----------------------------
@@ -97,7 +103,8 @@ a sample table and a design:
 
 ``main`` uses all six samples; ``no_rep4`` leaves out ``sample4``. There are
 also a ``salmon`` object, using Salmon instead of featureCounts, and an
-``LRT`` object.
+``LRT`` object. See :ref:`howto-downstream-dds-list` for defining designs,
+subsetting samples and choosing count sources.
 
 Below that are chunks named ``results_01``, ``results_02`` and
 ``results_03``. Each makes one contrast from one of those objects:
@@ -112,7 +119,8 @@ Below that are chunks named ``results_01``, ``results_02`` and
     )
 
 These examples were written for this example dataset, so you can render them
-as they are.
+as they are. See :ref:`howto-downstream-contrasts` for the contrast arguments
+and :ref:`exp-rnaseq-downstream` for how the analysis pieces fit together.
 
 4. Render the report
 --------------------
@@ -152,6 +160,9 @@ Open :file:`rnaseq.html` in a web browser. It has:
 - **Exported results:** links to :file:`results/consolidated_results.xlsx`
   (one worksheet per contrast) and to a TSV per contrast.
 
+See :ref:`exp-rnaseq-downstream` for more detail on the report's analysis
+stages and exported objects.
+
 6. Add a contrast
 -----------------
 
@@ -182,6 +193,9 @@ This is quicker: the chunks that didn't change are read from
 samples", and the summary table a fourth row. Compare it with the "No rep 4"
 contrast to see what leaving out one sample does.
 
+See :ref:`rules` for the chunk naming and caching requirements, and
+:ref:`howto-downstream-clear-cache` if you need to force recomputation.
+
 7. Run functional enrichment
 ----------------------------
 
@@ -196,7 +210,8 @@ Open :file:`functional-enrichment.html`. Under *Plots* there is a tab per
 contrast, then per direction (up, down, changed), then per ontology, with a dot
 plot, enrichment map and gene-concept network. The example genome is a small
 part of the fly genome, so some combinations show "No enrichment results";
-that's expected here.
+that's expected here. See :ref:`howto-downstream-functional-enrichment` for
+supported ontologies, gene selection and troubleshooting empty results.
 
 The enrichment results are also added to :file:`combined.Rds`, which you can
 explore interactively in Carnation (:ref:`howto-downstream-carnation`).
