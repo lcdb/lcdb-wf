@@ -312,12 +312,22 @@ def build_envs(dest, additional_main=None, additional_r=None, conda_frontend="co
             ]
             p = sp.Popen(cmds, universal_newlines=True, cwd=dest)
             p.wait()
+            if p.returncode:
+                error(
+                    "Error running {conda_frontend}, '".format(**locals()) + " ".join(cmds)
+                )
+                sys.exit(1)
 
             if additional:
                 info(f"Adding {additional} to environment")
                 cmds = [conda_frontend, "install", "-y", "-p", env] + additional
-            p = sp.Popen(cmds, universal_newlines=True, cwd=dest)
-            p.wait()
+                p = sp.Popen(cmds, universal_newlines=True, cwd=dest)
+                p.wait()
+                if p.returncode:
+                    error(
+                        "Error running {conda_frontend}, '".format(**locals()) + " ".join(cmds)
+                    )
+                    sys.exit(1)
 
         except KeyboardInterrupt:
             print("")
@@ -326,12 +336,6 @@ def build_envs(dest, additional_main=None, additional_r=None, conda_frontend="co
                 + " ".join(cmds)
             )
             p.kill()
-            sys.exit(1)
-
-        if p.returncode:
-            error(
-                "Error running {conda_frontend}, '".format(**locals()) + " ".join(cmds)
-            )
             sys.exit(1)
 
         full_env = Path(dest) / env
