@@ -205,6 +205,7 @@ for (name in names(ll)){
         #   Reduce will merge clusters that are similar; similarity determined
         #   by cutoff
         reduce=TRUE,
+        cutoff=cutoff,
 
         # NOTE: color----------------------------------------------------------
         #   For more complicated designs, try the `col` argument to color the
