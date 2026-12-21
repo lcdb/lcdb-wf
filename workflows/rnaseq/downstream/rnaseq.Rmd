@@ -79,9 +79,13 @@ Last run: `r date()`
 # chunk to modify if needed.
 colData <- read.table(config$main$sampletable, sep='\t', header=TRUE, stringsAsFactors=FALSE)
 
-# lcdb-wf requires that the first column of the sampletable contains sample
-# names. Use that to set the rownames.
-rownames(colData) <- colData[,1]
+# The first column contains sample names, regardless of its original header.
+# Normalize it for Salmon import and downstream expressions using samplename.
+if ('samplename' %in% colnames(colData)[-1]) {
+    stop("The 'samplename' column must be the first column of the sample table.")
+}
+colnames(colData)[1] <- 'samplename'
+rownames(colData) <- colData$samplename
 ```
 
 ```{r cache_inputs, include=FALSE, cache=FALSE}
