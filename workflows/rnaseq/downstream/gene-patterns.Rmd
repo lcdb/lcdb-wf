@@ -105,6 +105,15 @@ minc <- 15
 
 # NOTE: This is a very low value used for getting the degPatterns to run -----
 low.minc <- 1
+
+# NOTE: random seed for downsampling genes to `lim` ---------------------------
+seed <- 1
+
+# All settings above. These are part of the finalclusters cache key below, so
+# editing them re-runs the clustering on the next render. Add any new setting
+# here too.
+dp_settings <- list(lim=lim, lower.lim=lower.lim, cutoff=cutoff, time=time,
+                    col=col, minc=minc, low.minc=low.minc, seed=seed)
 ```
 
 - Take the union of all genes that are changed across all contrasts
@@ -116,7 +125,7 @@ low.minc <- 1
 
 Gene pattern for changed genes in individual contrasts are also indicated below.
 
-```{r finalclusters, fig.width=12, results='asis', cache=TRUE, cache.extra=c(res_list, rld_list)}
+```{r finalclusters, fig.width=12, results='asis', cache=TRUE, cache.extra=list(res_list, rld_list, dp_settings)}
 # Run the clustering, identify patterns, and generate plots.
 # Docs: https://lcdb.github.io/lcdb-wf/rnaseq-rmd.html#finalclusters
 # NOTE: which genes to cluster?------------------------------------------------
@@ -130,6 +139,9 @@ ll <- ll[lapply(ll, length) > 0]
 # get the list of all changed in any contrast
 all.changed <- list('union_all_contrasts' = unlist(ll) %>% unique())
 ll <- c(all.changed, ll)
+
+# Set seed for downsampling
+set.seed(seed)
 
 # n.list will store all the clusters to later add the cluster ID to res_list
 n.list <- list()

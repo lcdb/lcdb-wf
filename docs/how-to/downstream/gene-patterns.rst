@@ -50,6 +50,14 @@ Steps
       * - ``cutoff``
         - ``0.5``
         - Clusters more correlated than this are merged.
+      * - ``seed``
+        - ``1``
+        - Random seed for choosing the ``lim`` genes, so re-renders cluster
+          the same genes.
+
+   Changing any of these settings re-runs the clustering on the next render.
+   If you add a new setting, also add it to ``dp_settings`` at the end of the
+   chunk so that changing it re-runs the clustering too.
 
 2. Optionally, change which genes are clustered. The ``finalclusters`` chunk
    uses all significant (``changed``) genes of each contrast, plus the union
@@ -63,6 +71,16 @@ Steps
        cd workflows/rnaseq/downstream
        conda activate ../../../env-r
        Rscript -e "rmarkdown::render('gene-patterns.Rmd')"
+
+   The clustering is cached in :file:`gene-patterns_cache/`. It re-runs when
+   the settings, the code in the ``finalclusters`` chunk, or the results and
+   transformed counts from :file:`combined-raw.Rds` change. Changes to helper
+   code or package versions are not tracked. After those, delete the cache
+   before rendering:
+
+   .. code-block:: bash
+
+       rm -r gene-patterns_cache gene-patterns_files
 
 Output
 ------
