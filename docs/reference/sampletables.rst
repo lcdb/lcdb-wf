@@ -38,7 +38,9 @@ First column
     The sample name, whatever its header (``samplename``, ``sample``,
     ``sampleid``, ...). Values must be unique. Sample names appear in output
     paths (:file:`data/rnaseq_samples/{sample}/...`) and must not contain
-    ``/``.
+    ``/``. The downstream RNA-seq template renames this column to
+    ``samplename`` in memory and uses it for row names. If the table already
+    has a ``samplename`` column, it must be first.
 
 Layout
     All rows must be single-end or all paired-end; mixing is an error. A

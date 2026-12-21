@@ -29,7 +29,6 @@ gsea_fixture <- function() {
     config=list(
       main=list(alpha=0.05, lfc_thresh=100),
       annotation=list(label_column="symbol"),
-      toggle=list(functional_enrichment=TRUE),
       functional_enrichment=list(
         pvalueCutoff=1, qvalueCutoff=1,
         methods=list(GSEA=list(ranking_column=NULL)),

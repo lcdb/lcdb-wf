@@ -42,7 +42,7 @@ Change a tool's arguments
 
    .. code-block:: bash
 
-       snakemake -n -r
+       snakemake -n
 
    Snakemake notices the changed command and re-runs that rule and
    everything downstream of it.

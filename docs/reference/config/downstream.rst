@@ -160,11 +160,6 @@ not covered here.
      - ``FALSE``
      - Show diagnostic plots for results objects; see
        ``plotting: diagnostics_results_names``.
-   * - ``functional_enrichment``
-     - logical
-     - (not in file; runs)
-     - Set to ``FALSE`` to skip the enrichment chunks in
-       :file:`functional-enrichment.Rmd`. If unset, they run.
    * - ``test``
      - logical
      - (not in file; ``FALSE``)

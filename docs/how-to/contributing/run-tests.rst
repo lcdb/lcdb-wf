@@ -18,10 +18,12 @@ on them needs a few hundred MB of disk and takes roughly 15–30 minutes on
 Set up
 ------
 
-From the top level of the clone:
+Each command block below starts from the top level of the clone. Return
+there before running another block.
 
 .. code-block:: bash
 
+    # From the top level of the repo
     conda env create -p ./env --file env.yml
     conda env create -p ./env-r --file env-r.yml
     conda activate ./env
@@ -33,12 +35,15 @@ Python helpers in :file:`lib/` (unit tests and doctests):
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     pytest --doctest-modules lib
 
 R helpers in :file:`lib/lcdbwf`:
 
 .. code-block:: bash
 
+    # From the top level of the repo
     conda activate ./env-r
     Rscript -e "devtools::test('lib/lcdbwf', reporter=c('summary', 'fail'), export_all=TRUE)"
 
@@ -47,6 +52,8 @@ Download the test data
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     python ci/get-data.py
 
 This copies FASTQs, a small dm6 genome and GTF into
@@ -57,6 +64,8 @@ instead of downloading:
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     python ci/get-data.py --source /path/to/lcdb-test-data/data
 
 To stage the data into a deployed project instead, add ``--dest
@@ -87,6 +96,8 @@ RNA-seq (the same commands as CI):
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     cd workflows/rnaseq
     ./run_test.sh -n --configfile ../../test/test_configs/test_rnaseq_config.yaml
     ./run_test.sh -j 2 -k -p --configfile ../../test/test_configs/test_rnaseq_config.yaml
@@ -95,7 +106,9 @@ Downstream RNA-seq, after the RNA-seq workflow has finished:
 
 .. code-block:: bash
 
-    conda activate ../../env-r
+    # From the top level of the repo
+    conda activate ./env-r
+    cd workflows/rnaseq
     ./run_downstream_test.sh
 
 This preprocesses the Rmd files and :file:`downstream/config.yaml` into
@@ -107,6 +120,8 @@ ChIP-seq:
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     cd workflows/chipseq
     ./run_test.sh -n
     ./run_test.sh -j 2 -k -p
@@ -114,9 +129,13 @@ ChIP-seq:
 Variations
 ----------
 
-CI also runs these from :file:`workflows/rnaseq`:
+CI also runs these RNA-seq checks:
 
 .. code-block:: bash
+
+    # From the top level of the repo
+    conda activate ./env
+    cd workflows/rnaseq
 
     # paired-end
     ./run_test.sh -j 2 --configfile ../../test/test_configs/test_rnaseq_config.yaml \
@@ -128,9 +147,13 @@ CI also runs these from :file:`workflows/rnaseq`:
     ./run_test.sh -j 2 --configfile ../../test/test_configs/test_rnaseq_config.yaml \
         --config sampletable=../../test/test_configs/test_sra_sampletable_SE_only.tsv
 
-and from :file:`workflows/chipseq`:
+and these ChIP-seq checks:
 
 .. code-block:: bash
+
+    # From the top level of the repo
+    conda activate ./env
+    cd workflows/chipseq
 
     # paired-end, dry run only
     ./run_test.sh -n --configfile ../../test/test_configs/test_chipseq_pe.yaml
@@ -152,6 +175,8 @@ locally:
 
 .. code-block:: bash
 
+    # From the top level of the repo
+    conda activate ./env
     cd workflows/rnaseq
     sbatch ../../include/WRAPPER_SLURM \
         --configfile ../../test/test_configs/complex-dataset-rnaseq-config.yaml \

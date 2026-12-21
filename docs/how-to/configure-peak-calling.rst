@@ -74,7 +74,22 @@ The ``extra`` string is passed to the caller's command line. Some common uses:
   directly before ``-t``, so **end a non-empty** ``extra`` **with a space**.
   Use ``extra: ''`` for none.
 - **SEACR**: typically used for CUT&RUN/CUT&Tag, where it is run on
-  fragment bedGraphs built from the BAMs; control is optional.
+  bedGraphs built from the first IP and, when supplied, first control BAM.
+  With a control, the workflow uses ``norm relaxed``. For a control-free
+  run, set ``control: []`` and supply a numeric ``threshold`` strictly
+  between 0 and 1; the workflow uses ``non relaxed``. For example, ``0.01``
+  selects the top 1% of signal blocks. There is no default threshold.
+  SEACR ignores ``extra``.
+
+Example control-free SEACR entry under ``chipseq: peak_calling``:
+
+.. code-block:: yaml
+
+    - label: ip1-seacr
+      algorithm: seacr
+      ip: [ip1]
+      control: []
+      threshold: 0.01
 
 Check the tool's own documentation for the full option list.
 

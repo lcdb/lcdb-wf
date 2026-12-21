@@ -36,9 +36,11 @@ The Snakefile works in four stages. Each stage only runs what the final
 targets in ``rule all`` need, so, for example, the rRNA index is only built
 because the rRNA-contamination QC uses it.
 
-1. **References.** The genome FASTA, annotation GTF, and rRNA sequences are
-   downloaded and post-processed as specified in the ``references`` section
-   of the config (see :doc:`decisions` for the reasoning behind this design).
+1. **References.** The genome FASTA and annotation GTF are downloaded and
+   post-processed according to the top-level ``genome`` and ``annotation``
+   config sections. The top-level ``organism`` key selects the rRNA sequences.
+   The ``references`` key specifies the directory for reference files and
+   indexes (see :doc:`decisions` for the reasoning behind this design).
    From these the workflow builds the STAR, Salmon, and rRNA Bowtie2 indexes,
    plus annotation conversions (refFlat, BED12, gene-ID-to-name mappings) and
    chromosome sizes.

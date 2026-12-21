@@ -40,9 +40,13 @@ them in the downstream analysis.
    ``biorep`` value, for every dds object. The collapsed samples are named
    by the ``biorep`` values.
 
-To collapse only some dds objects, leave ``collapse_by: NULL`` in the config
-and pass it to ``make_dds()`` for the objects that need it (see
-:ref:`howto-downstream-dds-list`):
+Use ``main: collapse_by`` to combine technical replicates consistently across
+all dds objects derived from the same experimental design, including objects
+built from subsets of the sample table. Give samples without technical
+replicates unique values in the grouping column.
+
+Alternatively, pass ``collapse_by`` to ``map()`` to override the configuration
+setting for every object in ``lst`` (see :ref:`howto-downstream-dds-list`):
 
 .. code-block:: r
 

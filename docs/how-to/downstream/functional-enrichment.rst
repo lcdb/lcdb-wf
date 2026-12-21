@@ -140,8 +140,10 @@ how many terms are shown (:ref:`ref-config-downstream-plotting`).
 Skip enrichment
 ---------------
 
-Set ``toggle: functional_enrichment: FALSE`` to skip the enrichment chunks,
-for example while testing the rest of the pipeline.
+To skip functional enrichment, do not render
+:file:`functional-enrichment.Rmd`. The main RNA-seq report and gene-pattern
+report can be rendered without it. Existing enrichment results in the
+combined RDS files are not removed simply by skipping this report.
 
 Speed it up
 -----------

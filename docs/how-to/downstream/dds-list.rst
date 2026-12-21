@@ -103,6 +103,12 @@ needs a TxDb, which is downloaded from AnnotationHub for
       salmon=list(sampletable=colData, design=~group, salmon=TRUE)
     )
 
+Salmon import requires a ``samplename`` column containing the sample names
+used in the workflow output paths. The template's ``coldata_setup`` chunk
+renames the first column to ``samplename`` automatically. If you supply your
+own table directly to ``make_dds()``, provide this column yourself and set
+its values as the table's row names.
+
 If the two have different gene sets, ``main: force_intersect: TRUE`` keeps
 only the shared genes.
 

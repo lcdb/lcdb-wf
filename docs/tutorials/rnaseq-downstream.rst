@@ -108,7 +108,7 @@ Below that are chunks named ``results_01``, ``results_02`` and
       dds_name="no_rep4",
       contrast=c("group", "haltere", "wing"),
       type="ashr",
-      label="Wing vs haltere, No rep 4"
+      label="Haltere vs wing, No rep 4"
     )
 
 These examples were written for this example dataset, so you can render them
@@ -147,7 +147,7 @@ Open :file:`rnaseq.html` in a web browser. It has:
   a PCA plot colored by ``group``, to check whether samples cluster as
   expected before testing.
 - **Differential expression:** a summary table with one row per contrast, and
-  below it one tab per contrast ("Wing vs haltere, No rep 4", "Using Salmon",
+  below it one tab per contrast ("Haltere vs wing, No rep 4", "Using Salmon",
   "Using LRT"), each with an M-A plot, volcano plot and p-value distribution.
 - **Exported results:** links to :file:`results/consolidated_results.xlsx`
   (one worksheet per contrast) and to a TSV per contrast.

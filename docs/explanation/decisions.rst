@@ -322,7 +322,7 @@ be in Python in a ``run:`` block.
 
 This section talks about when and why we use params in lcdb-wf.
 
-One of the nice things sbout Snakemake is that the body of the rule (i.e., in
+One of the nice things about Snakemake is that the body of the rule (i.e., in
 a ``shell:`` block) can be quite close to the equivalent command-line call.
 Since rules in these Snakefiles are intended to be edited, it makes sense to
 keep them as close to the command-line as is reasonable.
@@ -336,9 +336,11 @@ single-end version of the rule, using no params:
 
   rule cutadapt:
       input:
-          fastq='{sample}.fastq.gz"
+          fastq='{sample}.fastq.gz'
       output:
           fastq='{sample}.cutadapt.fastq.gz'
+      log:
+          '{sample}.cutadapt.log'
       threads: 8
       shell:
           "cutadapt "
@@ -348,7 +350,7 @@ single-end version of the rule, using no params:
           "--overlap 6 "
           "--minimum-length 25 "
           "-a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA "
-          "{input.fastq[0]} "
+          "{input.fastq} "
           "&> {log}"
 
 
@@ -362,9 +364,11 @@ don't want this. For example, it's awkward to say ``overlap="--overlap
 
   rule cutadapt:
       input:
-          '{sample}.fastq.gz"
+          '{sample}.fastq.gz'
       output:
           '{sample}.cutadapt.fastq.gz'
+      log:
+          '{sample}.cutadapt.log'
       threads:
           8
       params:
@@ -378,8 +382,8 @@ don't want this. For example, it's awkward to say ``overlap="--overlap
           "-j {threads} "
           "{params.nextseq_trim} "
           "{params.overlap} "
-          "{params.minimum_length} "
-          "{params.a} "
+          "--minimum-length {params.minimum_length} "
+          "-a {params.a} "
           "{input} "
           "&> {log}"
 
@@ -390,9 +394,11 @@ that in params, like this:
 
   rule cutadapt:
       input:
-          '{sample}.fastq.gz"
+          '{sample}.fastq.gz'
       output:
           '{sample}.cutadapt.fastq.gz'
+      log:
+          '{sample}.cutadapt.log'
       threads:
           8
       params:
@@ -421,7 +427,8 @@ different ``shell()`` calls depending on if we have paired-end:
 
 .. code-block:: python
 
-  rule cutadapt: input:
+  rule cutadapt:
+      input:
           fastq=expand("data/rnaseq_samples/{{sample}}/{{sample}}_R{n}.fastq.gz", n=n),
       output:
           fastq=expand(
@@ -468,7 +475,8 @@ and ``--minimum-length`` as well as PE-specific adapter arguments (``-A`` and
 
 .. code-block:: python
 
-  rule cutadapt: input:
+  rule cutadapt:
+      input:
           fastq=expand("data/rnaseq_samples/{{sample}}/{{sample}}_R{n}.fastq.gz", n=n),
       output:
           fastq=expand(
@@ -527,14 +535,14 @@ specific is handled there?
   rule cutadapt:
       input:
           fastq=expand(
-              "data/chipseq_samples/{sample}/{sample}_R{n}.fastq.gz",
+              "data/rnaseq_samples/{sample}/{sample}_R{n}.fastq.gz",
               n=n, allow_missing=True),
       output:
           fastq=expand(
-              "data/chipseq_samples/{sample}/{sample}_R{n}.cutadapt.fastq.gz",
+              "data/rnaseq_samples/{sample}/{sample}_R{n}.cutadapt.fastq.gz",
               n=n, allow_missing=True),
       log:
-          "data/chipseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
+          "data/rnaseq_samples/{sample}/logs/{sample}_cutadapt.fastq.gz.log",
       threads: 6
       resources:
           mem="2g",
@@ -546,15 +554,15 @@ specific is handled there?
               "--minimum-length 25 "
               "-a AGATCGGAAGAGCACACGTCTGAACTCCAGTCA "
           ),
-          se_pe_specific=(
-              "-o {output[0]} "
-              "-p {output[1]} "
+          se_pe_specific=lambda wildcards, input, output: (
+              f"-o {output[0]} "
+              f"-p {output[1]} "
               "-A AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT "
-              "{input.fastq[0]} "
-              "{input.fastq[1]} "
-              if not is_paired else
-              "{input.fastq[0]} "
-              "-o {output[0]} "
+              f"{input.fastq[0]} "
+              f"{input.fastq[1]} "
+              if is_paired else
+              f"{input.fastq[0]} "
+              f"-o {output[0]} "
           )
       shell:
           "cutadapt "
@@ -563,8 +571,12 @@ specific is handled there?
           "{params.extra} "
           "&> {log}"
 
+The params function receives the resolved input and output paths and formats
+them explicitly; Snakemake does not recursively expand placeholders inside a
+parameter string.
+
 Now it becomes a little harder to understand what's going on, and we may have
-gone too far in pulling everything out into params. That ``if not is_paired
+gone too far in pulling everything out into params. That ``if is_paired
 else`` is pulling a lot of weight. So maybe **an absolute principle of
 "everything must go in params" is not useful because it impacts clarity.**
 
@@ -575,26 +587,31 @@ a counter-example. Notice the ``strand_arg`` in the params:
 
   rule featurecounts:
       input:
-          annotation=rules.gtf.output,
-          bam=rules.markduplicates.output.bam,
+          annotation=f"{REFERENCES}/annotation.gtf.gz",
+          bam=expand(
+              (
+                  rules.namesorted_bam.output
+                  if is_paired
+                  else rules.markduplicates.output.bam
+              ),
+              sample=SAMPLES,
+          ),
       output:
-          "data/rnaseq_samples/{sample}/{sample}_featurecounts.txt",
+          counts="data/rnaseq_aggregation/featurecounts.txt",
+          summary="data/rnaseq_aggregation/featurecounts.txt.summary",
       log:
-          "data/rnaseq_samples/{sample}/{sample}_featurecounts.txt.log",
+          "data/rnaseq_aggregation/featurecounts.txt.log",
       threads: 8
       resources:
           mem="16g",
           runtime="2h",
       params:
           strand_arg={
-              "unstranded": "-s0",
-              "fr-firststrand": "-s2",
-              "fr-secondstrand": "-s1",
+              "unstranded": "-s0 ",
+              "fr-firststrand": "-s2 ",
+              "fr-secondstrand": "-s1 ",
           }[config["stranded"]],
-          se_pe_specific=(
-            "-p --countReadPairs" if is_paired
-            else ""
-          ),
+          se_pe_specific="-p --countReadPairs " if is_paired else "",
           extra="",
       run:
           shell(
@@ -604,7 +621,7 @@ a counter-example. Notice the ``strand_arg`` in the params:
               "{params.extra} "
               "-T {threads} "
               "-a {input.annotation} "
-              "-o {output} "
+              "-o {output.counts} "
               "{input.bam} "
               "&> {log}"
           )
@@ -636,35 +653,42 @@ that we can have an if-clause:
 
   rule featurecounts:
       input:
-          annotation=rules.gtf.output,
-          bam=rules.markduplicates.output.bam,
+          annotation=f"{REFERENCES}/annotation.gtf.gz",
+          bam=expand(
+              (
+                  rules.namesorted_bam.output
+                  if is_paired
+                  else rules.markduplicates.output.bam
+              ),
+              sample=SAMPLES,
+          ),
       output:
-          "data/rnaseq_samples/{sample}/{sample}_featurecounts.txt",
+          counts="data/rnaseq_aggregation/featurecounts.txt",
+          summary="data/rnaseq_aggregation/featurecounts.txt.summary",
       log:
-          "data/rnaseq_samples/{sample}/{sample}_featurecounts.txt.log",
-    threads: 8
-    resources:
-        mem="16g",
-        runtime="2h",
-    params:
-        strand_arg={
-            "unstranded": "-s0 ",
-            "fr-firststrand": "-s2 ",
-            "fr-secondstrand": "-s1 ",
-        }[config["stranded"]],
-    run:
-        p_arg = "-p --countReadPairs " if is_paired else ""
-        shell(
-            "featureCounts "
-            "{params.strand_arg} "
-            "{p_arg} "
-            "-T {threads} "
-            "-a {input.annotation} "
-            "-o {output} "
-            "{input.bam} "
-            "&> {log}"
-        )
-
+          "data/rnaseq_aggregation/featurecounts.txt.log",
+      threads: 8
+      resources:
+          mem="16g",
+          runtime="2h",
+      params:
+          strand_arg={
+              "unstranded": "-s0 ",
+              "fr-firststrand": "-s2 ",
+              "fr-secondstrand": "-s1 ",
+          }[config["stranded"]],
+      run:
+          p_arg = "-p --countReadPairs " if is_paired else ""
+          shell(
+              "featureCounts "
+              "{params.strand_arg} "
+              "{p_arg} "
+              "-T {threads} "
+              "-a {input.annotation} "
+              "-o {output.counts} "
+              "{input.bam} "
+              "&> {log}"
+          )
 
 In the end we have these observations:
 

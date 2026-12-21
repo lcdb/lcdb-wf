@@ -37,7 +37,10 @@ Steps
 2. Edit :file:`rnaseq.Rmd`:
 
    - ``coldata_setup``: add or change sample table columns, e.g. set factor
-     levels.
+     levels. The template renames the first column to ``samplename`` and
+     uses it for row names; use ``samplename`` in downstream expressions,
+     regardless of the original header. A ``samplename`` column elsewhere
+     in the table is an error.
    - ``dds_list``: delete the example objects and create the ones you need
      (:ref:`howto-downstream-dds-list`).
    - ``results_*`` chunks: delete the examples and write your contrasts

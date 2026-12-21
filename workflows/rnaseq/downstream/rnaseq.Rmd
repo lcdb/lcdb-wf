@@ -250,7 +250,7 @@ contr_01_main <- lcdbwf:::make_results(
   dds_name="no_rep4",
   contrast=c("group", "haltere", "wing"),
   type="ashr",
-  label="Wing vs haltere, No rep 4"
+  label="Haltere vs wing, No rep 4"
 )
 ```
 

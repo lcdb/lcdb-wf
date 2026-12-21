@@ -30,8 +30,10 @@ See also: :doc:`/tutorials/first-chipseq-run` (a guided first run),
 How the workflow is organized
 -----------------------------
 
-1. **References.** Genome FASTA, chromosome sizes, and a Bowtie2 index are
-   built from the ``references`` section of the config.
+1. **References.** The genome FASTA is downloaded and post-processed
+   according to the top-level ``genome`` config section, then used to build
+   chromosome sizes and a Bowtie2 index. The ``references`` key specifies
+   the directory for reference files and indexes.
 2. **Per-sample preparation.** FASTQs are symlinked, trimmed with cutadapt,
    and checked with FastQC.
 3. **Alignment and filtering.** Reads are aligned with Bowtie2, then filtered
@@ -43,8 +45,9 @@ How the workflow is organized
    sequencing runs. Samples without replicates simply have a label of their
    own.
 5. **Signal tracks.** Each label gets a CPM-normalized bigWig from deepTools
-   ``bamCoverage``. ``multiBigwigSummary`` and ``plotCorrelation`` give a
-   genome-wide correlation overview across labels.
+   ``bamCoverage``. By default, ``multiBigwigSummary`` and ``plotCorrelation``
+   produce a genome-wide Spearman correlation matrix and heatmap across
+   unique merged labels.
 6. **Peak calling.** Each entry in the config's ``peak_calling`` section
    defines a run: which labels are IP, which are control, and which caller
    (MACS, epic2, or SEACR) with what extra arguments. Peaks are written as

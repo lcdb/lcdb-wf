@@ -96,7 +96,13 @@ Keys of each run:
      - list of strings
      - yes
      - Input or IgG control samples, as ``merged_label`` values. The key must
-       be present; use ``[]`` for no control (``epic2`` only).
+       be present; use ``[]`` for no control (``epic2`` or ``seacr``).
+   * - ``threshold``
+     - number
+     - SEACR without control only
+     - Required when ``algorithm: seacr`` and ``control: []``. Must be
+       strictly between 0 and 1; e.g. ``0.01`` selects the top 1% of signal
+       blocks. Ignored for control-based SEACR runs and other algorithms.
    * - ``extra``
      - string
      - no
@@ -136,9 +142,11 @@ Peak callers
        directly before ``-t`` with no separating space, so a non-empty
        ``extra`` must end with a space (e.g. ``'--bin-size 100 '``).
    * - ``seacr``
-     - ``SEACR_1.3.sh IP.bedgraph CONTROL.bedgraph norm relaxed``
-     - exactly one used
+     - ``SEACR_1.3.sh IP.bedgraph CONTROL.bedgraph norm relaxed PREFIX``
+       or ``SEACR_1.3.sh IP.bedgraph THRESHOLD non relaxed PREFIX``
+     - optional (``[]``); first entry used if supplied
      - For CUT&RUN. Uses only the first ``ip`` and first ``control`` entry.
+       Without a control, requires ``threshold`` and skips normalization.
        Bedgraphs are made with ``bamCoverage --binSize 1 --extendReads 300
        --minMappingQuality 20 --samFlagExclude 1024 --skipNonCoveredRegions``.
        ``extra`` is not used. The relaxed peaks are converted to BED6.

@@ -122,11 +122,9 @@ General purpose
      - Concatenate uncompressed inputs and gzip them. Use for an uncompressed
        FASTA or GTF.
    * - ``lib.utils.gff2gtf``
-     - Convert GFF3 to GTF with ``gffread -T``. Handles gzipped or
-       uncompressed input. When the input is gzipped, it must be the
-       first function in the chain, or the ``__preprocess__`` of an ERCC
-       function, because the decompression step expects the downloaded
-       file's name.
+     - Convert GFF3 to gzipped GTF with ``gffread -T``. Handles gzipped or
+       uncompressed input, including intermediate files from earlier
+       functions in a chain.
    * - ``lib.utils.twobit_to_fasta``
      - Convert ``.2bit`` files to gzipped FASTA with ``twoBitToFa``,
        concatenated in ``url`` order.

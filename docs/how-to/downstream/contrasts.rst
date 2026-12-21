@@ -30,7 +30,7 @@ For a contrast to be picked up, its chunk must follow these rules
     contr_01_treated.vs.control <- lcdbwf:::make_results(
       dds_name='main',
       label='Treated vs control',
-      contrast=c('group', 'treated', 'control')
+      contrast=c('group', 'treated', 'control'), type='ashr'
     )
     # ```
 
@@ -72,13 +72,14 @@ The examples assume ``design=~group``, where ``group`` has levels ``control``
 and ``treated``.
 
 **Character vector** (``contrast``): factor name, numerator, denominator. The
-control goes last:
+control goes last. Set ``type='ashr'`` for shrinkage, or ``type=NULL`` to
+skip shrinkage; DESeq2's default ``apeglm`` does not accept ``contrast``:
 
 .. code-block:: r
 
     contr_01_treated.vs.control <- lcdbwf:::make_results(
       dds_name='main', label='Treated vs control',
-      contrast=c('group', 'treated', 'control'))
+      contrast=c('group', 'treated', 'control'), type='ashr')
 
 **Coefficient name** (``coef``): one of ``resultsNames(dds_list$main)``,
 e.g. ``"group_treated_vs_control"``. Needed for ``type="apeglm"``, which

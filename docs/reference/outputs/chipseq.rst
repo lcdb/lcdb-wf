@@ -108,10 +108,15 @@ For paired-end samples, it has separate FastQC sections and General Statistics
 columns for raw and trimmed R1 and R2. The aligned FastQC section reports the
 Bowtie2 BAM before MAPQ filtering and duplicate removal.
 
-The Snakefile also has ``multibigwigsummary`` and ``plotcorrelation`` rules
-(output in :file:`data/chipseq_aggregation/deeptools/`). They are not part of
-the default targets, and ``multibigwigsummary`` needs a ``label`` column in
-the sample table.
+Correlation QC runs by default across unique merged labels. The
+``multibigwigsummary`` rule summarizes the merged bigWigs in genomic bins,
+and ``plotcorrelation`` computes Spearman correlations. Outputs in
+:file:`data/chipseq_aggregation/deeptools/` are:
+
+- :file:`multibigwigsummary_matrix.npz`: binned signal matrix.
+- :file:`multibigwigsummary.tab`: binned signal values as a text table.
+- :file:`plotcorrelation.tab`: correlation matrix.
+- :file:`correlation_heatmap.png`: correlation heatmap.
 
 SRA downloads
 -------------

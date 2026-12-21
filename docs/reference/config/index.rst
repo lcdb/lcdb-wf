@@ -22,11 +22,15 @@ Config file
 Default location
     :file:`config/config.yaml`, relative to the workflow directory
     (e.g. :file:`workflows/rnaseq`). Each Snakefile declares
-    ``configfile: "config/config.yaml"``, so this file must exist.
+    ``configfile: "config/config.yaml"``. This file must exist unless
+    configuration files are supplied explicitly with ``--configfile``.
+    Those files, together with any ``--config`` overrides, must provide
+    the required settings.
 
 Additional files
-    ``snakemake --configfile FILE [FILE ...]`` is merged on top of the default
-    file. Keys in later files replace keys in earlier ones; nested
+    ``snakemake --configfile FILE [FILE ...]`` merges the supplied files on
+    top of the default file, if it exists. Keys in later files replace keys
+    in earlier ones; nested
     dictionaries are merged key by key. Use this with
     :ref:`ref-reference-templates`; see :ref:`howto-configure-references`.
 
