@@ -192,8 +192,8 @@ cols = hub_config['subgroups']['columns']
 
 for (label, algorithm), v in pd.items():
 
-    # only care about the IP
-    sub_df = df[df['label'].isin(v['ip'])]
+    # Only care about the IP, using normalized merged labels.
+    sub_df = df[df['merged_label'].isin(v['ip'])]
 
     # For each configured subgroup column, add it only if there's exactly one
     # value for these IPs. This will always be the case if there's only one IP
