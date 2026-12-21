@@ -34,6 +34,8 @@ localrules:
 rule all:
     input:
         "data/chipseq_aggregation/multiqc.html",
+        "data/chipseq_aggregation/deeptools/plotcorrelation.tab",
+        "data/chipseq_aggregation/deeptools/correlation_heatmap.png",
         expand(
             "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.bam.bigwig",
             label=LABELS,
@@ -525,7 +527,7 @@ rule multibigwigsummary:
     input:
         expand(
             "data/chipseq_merged/{label}/{label}.cutadapt.unique.nodups.bam.bigwig",
-            label=sampletable.label,
+            label=sampletable["merged_label"].unique(),
         ),
     output:
         npz="data/chipseq_aggregation/deeptools/multibigwigsummary_matrix.npz",
