@@ -1012,6 +1012,39 @@ dna-seq-gatk-variant-calling
 workflow, the `nf-core/raredisease <https://nf-co.re/raredisease>`__ NextFlow
 pipeline, or the `nf-core/sarek <https://nf-co.re/sarek/>`__ NextFlow pipeline.
 
+Deploy script
+-------------
+
+After some experimentation with the deploy script, it turns out the original
+idea (clone repo, copy specific patterns to destination) was pretty good and
+those new features were not much of an improvement.
+
+For example, git sparse-checkout would let us bypass the intermediate clone
+step, doing a sort of targeted checkout directly into the destination. Then the
+``.git`` dir would be removed, making the destination a regular (i.e., non-repo)
+dir. However, git sparse-checkout is listed as EXPERIMENTAL in the git docs, so
+it didn't seem like a good idea to depend on it.
+
+I looked into adding better support for the use case of deploying lcdb-wf,
+making a bunch of edits for a project, then later pulling in new updates from
+newer lcdb-wf versions. I did some experimentation with git trickery to merge
+later upstream changes -- but only for files that were used in the original
+deployment. Sort of a selective merge, patching the histories of upstream with
+the local project. This was convenient, and could retain upstream commit
+attribution, but it was too much messing around with git internals for comfort.
+Plus, you'd have to carefully inspect the diffs of that operation anyway, and
+you might as well port the changes manually while you're doing that rather than
+have git do everything and then review after the fact. So this use-case was
+more simply addressed by adding docs outlining the manual process of porting
+upstream changes to a local project.
+
+However, one thing that was useful to change in the deploy script was to move
+away from distutils, which is no longer included in recent Python versions by
+default. So :file:`deploy.py` now uses ``git archive`` with ``.gitignore``-type
+patterns rather than ``rsync`` on distutils MANIFEST.in-like patterns. It still
+uses a local clone to deploy from.
+
+
 .. seealso::
 
   - :doc:`/explanation/why-lcdb-wf`
