@@ -86,7 +86,7 @@ Flavors
 Each flavor selects files using Git pathspecs defined in ``PATHS`` in
 :file:`deploy.py`. Every flavor includes:
 
-- :file:`include/`, :file:`lib/`, :file:`scripts/`
+- :file:`include/`, :file:`lib/`
 - :file:`env.yml`, :file:`env-r.yml`, :file:`.gitignore`
 - :file:`.lcdb-wf-deployment.json` (generated after export)
 
@@ -99,11 +99,13 @@ Plus, by flavor:
    * - Flavor
      - Additional files
    * - ``rnaseq``
-     - :file:`workflows/rnaseq/Snakefile`, :file:`workflows/rnaseq/config/`,
+     - :file:`scripts/rnaseq/`,
+       :file:`workflows/rnaseq/Snakefile`, :file:`workflows/rnaseq/config/`,
        :file:`workflows/rnaseq/rnaseq_trackhub.py`, and the ``*.Rmd`` and
        ``*.yaml`` files in :file:`workflows/rnaseq/downstream/`
    * - ``chipseq``
-     - :file:`workflows/chipseq/Snakefile`, :file:`workflows/chipseq/config/`,
+     - :file:`scripts/chipseq/`,
+       :file:`workflows/chipseq/Snakefile`, :file:`workflows/chipseq/config/`,
        :file:`workflows/chipseq/chipseq_trackhub.py`
    * - ``full``
      - Both of the above, plus :file:`workflows/figures/`

@@ -52,9 +52,9 @@ PATHS = {
         ".gitignore",
         "include/",
         "lib/",
-        "scripts/",
     ],
     "rnaseq": [
+        "scripts/rnaseq/",
         "workflows/rnaseq/Snakefile",
         "workflows/rnaseq/config/",
         "workflows/rnaseq/rnaseq_trackhub.py",
@@ -62,6 +62,7 @@ PATHS = {
         ":(glob)workflows/rnaseq/downstream/*.yaml",
     ],
     "chipseq": [
+        "scripts/chipseq/",
         "workflows/chipseq/Snakefile",
         "workflows/chipseq/config/",
         "workflows/chipseq/chipseq_trackhub.py",

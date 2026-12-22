@@ -99,7 +99,7 @@ For ChIP-seq peak calling (:ref:`ref-config-chipseq`):
 Tool arguments are now edited directly in the Snakefiles. If you had changed
 rules or wrapper arguments in v1.x, make the same changes in the new
 Snakefiles (:ref:`howto-customize-rules`). The ``wrappers/`` directory is gone;
-peak callers are scripts in :file:`scripts/`.
+peak callers are scripts in :file:`scripts/chipseq/`.
 
 Resource requests use strings such as ``mem="8g"`` rather than ``mem_mb=8192``.
 

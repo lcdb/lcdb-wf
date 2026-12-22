@@ -637,7 +637,7 @@ rule rrna_libsizes_table:
         rrna_pattern=lambda wc: "data/rnaseq_samples/{sample}/rRNA/{sample}.cutadapt.rrna.bam.libsize",
         fastq_pattern=lambda wc: "data/rnaseq_samples/{sample}/{sample}_R1.cutadapt.fastq.gz.libsize",
     script:
-        "../../scripts/rrna_libsizes_table.py"
+        "../../scripts/rnaseq/rrna_libsizes_table.py"
 
 
 rule collectrnaseqmetrics:

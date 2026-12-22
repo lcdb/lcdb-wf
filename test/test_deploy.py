@@ -31,7 +31,8 @@ class DeploymentTests(unittest.TestCase):
         (self.source / 'docs').mkdir()
         (self.source / 'docs/with space').write_text('original docs\n')
         for name in (
-            'include/template.yaml', 'lib/helpers.py', 'lib/__pycache__/cached.pyc', 'scripts/run.sh',
+            'include/template.yaml', 'lib/helpers.py', 'lib/__pycache__/cached.pyc',
+            'scripts/rnaseq/run.sh', 'scripts/chipseq/analyze.py',
             'workflows/rnaseq/Snakefile', 'workflows/rnaseq/config/main.yaml',
             'workflows/rnaseq/rnaseq_trackhub.py', 'workflows/rnaseq/run_test.sh',
             'workflows/rnaseq/downstream/report.Rmd', 'workflows/rnaseq/downstream/text.yaml',
@@ -43,7 +44,7 @@ class DeploymentTests(unittest.TestCase):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(name)
         (self.source / 'include/alias.yaml').symlink_to('template.yaml')
-        (self.source / 'scripts/run.sh').chmod(0o755)
+        (self.source / 'scripts/rnaseq/run.sh').chmod(0o755)
         self.base = self.commit(self.source)
 
     def git(self, cwd, *args):
@@ -82,7 +83,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((p / '.lcdb-wf-deployment.json').stat().st_mode & 0o777, 0o440)
         self.assertFalse((p / 'include/untracked').exists())
         self.assertTrue((p / 'include/alias.yaml').is_symlink())
-        self.assertTrue(os.access(p / 'scripts/run.sh', os.X_OK))
+        self.assertTrue(os.access(p / 'scripts/rnaseq/run.sh', os.X_OK))
+        self.assertFalse((p / 'scripts/chipseq').exists())
         self.assertEqual([d.name for d in (p / 'workflows').iterdir()], ['rnaseq'])
         self.assertFalse((p / 'workflows/rnaseq/run_test.sh').exists())
         self.assertEqual({f.name for f in (p / 'workflows/rnaseq/downstream').iterdir()},
@@ -101,6 +103,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual((self.project / 'env.yml').read_text(), 'original\n')
         self.assertEqual({d.name for d in (self.project / 'workflows').iterdir()},
                          {'rnaseq', 'chipseq', 'figures'})
+        self.assertTrue((self.project / 'scripts/rnaseq/run.sh').is_file())
+        self.assertTrue((self.project / 'scripts/chipseq/analyze.py').is_file())
 
     def test_local_branch_does_not_switch_checkout(self):
         self.git(self.source, 'branch', 'old')
@@ -113,6 +117,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.git(self.source, 'rev-parse', 'HEAD'), tip)
         self.assertEqual((self.project / 'env.yml').read_text(), 'original\n')
         self.assertEqual([d.name for d in (self.project / 'workflows').iterdir()], ['chipseq'])
+        self.assertTrue((self.project / 'scripts/chipseq/analyze.py').is_file())
+        self.assertFalse((self.project / 'scripts/rnaseq').exists())
 
     def test_invalid_revision_and_script_mismatch_leave_source_intact(self):
         self.deploy('--repo', str(self.source), '--branch', 'missing', success=False)
