@@ -1,60 +1,86 @@
 #!/usr/bin/env python
+"""
+Deploy lcdb-wf into a new project directory.
 
-import os
-import sys
+The project contains files from a single Git commit, without the repository's
+history or any uncommitted edits. To compare the project with its original
+version later, use the repository and commit recorded in .lcdb-wf-deployment.json.
+"""
 
-import tempfile
 import argparse
-import subprocess as sp
 import datetime
 import json
 import logging
-import hashlib
+import os
+import shlex
+import subprocess as sp
+import sys
+import tarfile
+import tempfile
 from pathlib import Path
-from distutils import filelist
 
-# Determine default staging area, used in help
-default_staging = "/tmp/{0}-lcdb-wf-staging".format(os.getenv("USER"))
+DEFAULT_REPO = "https://github.com/lcdb/lcdb-wf.git"
 
 usage = f"""
-This script assists in the deployment of relevant code from the lcdb-wf
-repository to a new deployment directory for running an analysis. It is
-intended to be run in a standalone fashion such that with just the script you
-can download and deploy a specified version of the workflows.
+This script deploys lcdb-wf into a new directory for running an analysis. It
+can be downloaded and run on its own.
 
-For example, the following command will clone the GitHub repo to {default_staging},
-check out the v9.999 branch, copy the files needed for RNA-seq over to the
-"my_analysis_dir" directory, store a read-only file .lcdb-wf-deployment.yaml
-with the metadata of the repo used for cloning, and build the conda
-environments within "my_analysis_dir":
+For example, this exports the RNA-seq files from the v9.999 branch of
+{DEFAULT_REPO} into "my_analysis_dir", records the commit in
+.lcdb-wf-deployment.json and builds the conda environments:
 
-    ./deploy.py \\
-        --clone \\
+    python deploy.py \\
         --dest my_analysis_dir \\
         --flavor rnaseq \\
-        --build-envs \\
-        --branch v9.999
+        --branch v9.999 \\
+        --build-envs
 
-Compared to directly cloning the repo, this results in a cleaner deployment
-directory that does not have various test infrastructure or workflows not
-relevant to the project.
+If this script is run from within a clone of lcdb-wf (as opposed to being
+downloaded individually), that clone is used as the source (deploying its
+committed HEAD) unless --repo is given.
 """
 
-logging.basicConfig(
-    format="%(asctime)s [%(module)s] %(message)s",
-    level=logging.DEBUG,
-    datefmt="%Y-%m-%dT%H:%M:%S",
-)
+# Each entry is a Git pathspec relative to the repository root. A directory
+# includes all its tracked files, including those in subdirectories. With
+# :(glob), * stops at a slash, so :(glob)downstream/*.Rmd skips nested reports.
+# Every pathspec must match at least one file, otherwise git-archive will
+# complain.
+PATHS = {
+    "common": [
+        "env.yml",
+        "env-r.yml",
+        ".gitignore",
+        "include/",
+        "lib/",
+        "scripts/",
+    ],
+    "rnaseq": [
+        "workflows/rnaseq/Snakefile",
+        "workflows/rnaseq/config/",
+        "workflows/rnaseq/rnaseq_trackhub.py",
+        ":(glob)workflows/rnaseq/downstream/*.Rmd",
+        ":(glob)workflows/rnaseq/downstream/*.yaml",
+    ],
+    "chipseq": [
+        "workflows/chipseq/Snakefile",
+        "workflows/chipseq/config/",
+        "workflows/chipseq/chipseq_trackhub.py",
+    ],
+    "full": [
+        "workflows/figures/",
+    ],
+}
+PATHS["full"] = PATHS["rnaseq"] + PATHS["chipseq"] + PATHS["full"]
+FLAVORS = ["full", "rnaseq", "chipseq"]
 
 # ANSI color escape codes
-DEFAULT = "\x1b[39m"
 RED = "\x1b[31m"
 GREEN = "\x1b[32m"
 YELLOW = "\x1b[33m"
 GRAY = "\x1b[37m"
-WHITE = "\x1b[97m"
-BLUE = "\x1b[34m"
 RESET = "\x1b[0m"
+if not sys.stderr.isatty():
+    RED = GREEN = YELLOW = GRAY = RESET = ""
 
 
 def debug(s):
@@ -73,314 +99,213 @@ def error(s):
     logging.error(RED + s + RESET)
 
 
-def write_include_file(source, flavor="all"):
+def git(*args, cwd=None, capture=False, check=True):
+    """Return Git's exit code, or stdout without surrounding whitespace if capture=True.
 
-    # Patterns follow that of MANIFEST.in
-    # (https://packaging.python.org/en/latest/guides/using-manifest-in/),
-    # and distutils.filelist is used below to parse them.
-
-    PATTERN_DICT = {
-        "rnaseq": [
-            "include workflows/rnaseq/Snakefile",
-            "recursive-include workflows/rnaseq/config *",
-            "include workflows/rnaseq/rnaseq_trackhub.py",
-            "recursive-include workflows/rnaseq/downstream *.Rmd",
-            "recursive-include workflows/rnaseq/downstream *.yaml",
-        ],
-        "chipseq": [
-            "include workflows/chipseq/Snakefile",
-            "recursive-include workflows/chipseq/config *",
-            "include workflows/chipseq/chipseq_trackhub.py",
-        ],
-        "all": [
-            "recursive-include wrappers *",
-            "recursive-include include *",
-            "recursive-include lib *",
-            "include env.yml env-r.yml .gitignore",
-            "recursive-include scripts *",
-            "global-exclude __pycache__",
-        ],
-        "full": [
-            "include workflows/colocalization/Snakefile",
-            "recursive-include workflows/colocalization/config *",
-            "recursive-include workflows/colocalization/scripts *",
-            "recursive-include workflows/figures *",
-            "recursive-include workflows/external *",
-        ],
-    }
-
-    patterns = []
-    if flavor in ("full", "rnaseq"):
-        patterns.extend(PATTERN_DICT["rnaseq"])
-    if flavor in ("full", "chipseq"):
-        patterns.extend(PATTERN_DICT["chipseq"])
-    if flavor == "full":
-        patterns.extend(PATTERN_DICT["full"])
-    patterns.extend(PATTERN_DICT["all"])
-
-    def fastwalk(path):
-        """
-        Find all files recursively, but short-circuit if we get to a conda env to
-        avoid traversing those many files.
-        """
-        path = str(path)
-        for root, dirs, files in os.walk(path, topdown=True):
-            if "conda-meta" in dirs:
-                dirs[:] = []
-                files[:] = []
-            for d in dirs:
-                yield os.path.join(root, d).replace(path + "/", "")
-            for f in files:
-                yield os.path.join(root, f).replace(path + "/", "")
-
-    f = filelist.FileList()
-    f.allfiles = list(fastwalk(source))
-    for pattern in patterns:
-        f.process_template_line(pattern)
-    f.sort()
-    f.remove_duplicates()
-
-    under_version_control = sorted(
-        sp.check_output(
-            ["git", "ls-tree", "-r", "HEAD", "--name-only"],
-            universal_newlines=True,
-            cwd=source,
-        ).splitlines(False),
-    )
-
-    to_transfer = list(set(under_version_control).intersection(f.files))
-    include = tempfile.NamedTemporaryFile(delete=False).name
-    with open(include, "w") as fout:
-        fout.write("\n\n")
-        fout.write("\n".join(to_transfer))
-
-    return include
-
-
-def clone_repo(dest, branch="master", mismatch_ok=False):
-
-    if Path(dest).exists():
-        error("Path {dest} already exists, aborting!".format(**locals()))
-        sys.exit(1)
-
-    URL = "https://github.com/lcdb/lcdb-wf.git"
-    info("cloning {URL} to {dest}".format(**locals()))
-    cmds = ["git", "clone", URL, dest]
-    sp.check_call(cmds)
-    sp.check_call(["git", "checkout", branch], cwd=dest)
-    info("Cloned to {dest} and will deploy using branch '{branch}'".format(**locals()))
-
-    # check to see if this very file that is running is the same as the one
-    # that was just cloned -- otherwise it's out of date.
-
-    def check_md5(f):
-        contents = open(f).read()
-        contents = str(contents).encode("utf-8")
-        return hashlib.md5(contents).hexdigest()
-
-    this_md5 = check_md5(__file__)
-    that_md5 = check_md5(os.path.join(dest, "deploy.py"))
-
-    if (this_md5 != that_md5) and not mismatch_ok:
-        full_here = Path(__file__).resolve()
-        full_there = Path(dest) / "deploy.py"
-        error(
-            f"Files {full_here} and {full_there} do not match! "
-            + "The deploy script you are running appears to be out of date. "
-            "Please get an updated copy from https://github.com/lcdb/lcdb-wf, perhaps "
-            "with 'wget https://raw.githubusercontent.com/lcdb/lcdb-wf/master/deploy.py'"
-        )
-        sys.exit(1)
-
-
-def rsync(include, source, dest, rsync_args):
-    rsync = [
-        "rsync",
-        "--relative",
-        rsync_args,
-        "--files-from={}".format(include),
-        source,
-        dest,
-    ]
-    sp.check_call(rsync)
-
-
-def deployment_json(source, dest):
+    By default, a nonzero exit code raises CalledProcessError. Use check=False
+    when the exit code itself answers a question, like `git diff --quiet`.
     """
-    Build the .lcdb-wf-deployment.json file
+    cmds = ["git", *args]
+    debug(" ".join(cmds))
+    p = sp.run(
+        cmds,
+        cwd=cwd,
+        universal_newlines=True,
+        stdout=sp.PIPE if capture else None,
+        check=check,
+    )
+    if capture:
+        return p.stdout.strip()
+    return p.returncode
+
+
+def parent_repo():
+    """Return the root of the lcdb-wf clone containing deploy.py, if any.
+
+    Use the script's location so running it from another directory doesn't
+    change which repository we deploy from.
     """
-    # First, the last commit:
-    commit, message = (
-        sp.check_output(
-            ["git", "log", "--oneline", "-1"], universal_newlines=True, cwd=source
-        )
-        .strip()
-        .split(" ", 1)
-    )
+    here = Path(__file__).resolve().parent
+    if (here / ".git").exists() and (here / "workflows").is_dir():
+        return here
+    return None
 
-    # When we're deploying:
-    now = datetime.datetime.strftime(datetime.datetime.now(), "%Y%m%d%H%M")
 
-    # Where the remote was:
-    remotes = sp.run(
-        ["git", "remote", "-v"],
-        universal_newlines=True,
+def resolve_commit(source, ref):
+    """Return the full commit SHA for a branch, tag, or commit ID, defaulting to HEAD."""
+    # Like git clone --branch, prefer a branch over a same-named tag.
+    # Unqualified rev-parse would choose the tag instead.
+    if ref:
+        branch = f"refs/heads/{ref}"
+        if git("show-ref", "--verify", "--quiet", branch, cwd=source, check=False) == 0:
+            ref = branch
+    # ^{commit} follows annotated tags and rejects objects that aren't commits.
+    return git(
+        "rev-parse",
+        "--verify",
+        "--end-of-options",
+        (ref or "HEAD") + "^{commit}",
         cwd=source,
-        check=True,
-        stdout=sp.PIPE,
-        stderr=sp.STDOUT,
+        capture=True,
     )
-    remotes = [i.strip() for i in remotes.stdout.splitlines()]
 
-    # The branch we're deploying from:
-    branch = sp.run(
-        ["git", "branch"],
-        universal_newlines=True,
-        cwd=source,
-        check=True,
-        stdout=sp.PIPE,
-        stderr=sp.STDOUT,
+
+def check_deploy_script(source, sha, mismatch_ok=False):
+    """Compare this script with deploy.py in the selected commit.
+
+    The file layout for a workflow can change between versions. If the scripts
+    differ, stop rather possibly export the wrong files. With mismatch_ok,
+    warn and continue using this script's file list.
+    """
+    # Git's SHA:path syntax reads the file directly without needing to check
+    # out that commit.
+    that = git("show", f"{sha}:deploy.py", cwd=source, capture=True)
+    this = Path(__file__).read_text().strip()
+    if this == that:
+        return
+    msg = (
+        f"{Path(__file__).resolve()} does not match deploy.py at commit {sha[:8]}. "
+        "The deploy script you are running appears to be out of date (or has "
+        "uncommitted changes)."
     )
-    branch = [i for i in branch.stdout.splitlines() if i.startswith("*")]
-    assert len(branch) == 1
-    branch = branch[0]
-    branch = branch.split("* ")[1]
+    if mismatch_ok:
+        warning(msg + " Continuing because of --mismatch-ok.")
+        return
+    raise ValueError(
+        msg + " Please get an updated copy, e.g. with "
+        "'wget https://raw.githubusercontent.com/lcdb/lcdb-wf/master/deploy.py', "
+        "or use --mismatch-ok."
+    )
 
+
+def deployment_json(dest, repo, ref, sha, message, flavor):
+    """Record which repository, commit, and workflow flavor produced this project.
+
+    For a remote deployment, repo is the original URL. Keep both the requested
+    ref and the exact SHA since a branch can change.
+    """
     d = {
         "git": {
-            "commit": commit,
+            "commit": sha,
             "message": message,
-            "remotes": remotes,
-            "branch": branch,
+            "repo": str(repo),
+            "ref": ref or "HEAD",
         },
-        "timestamp": now,
+        "flavor": flavor,
+        "timestamp": datetime.datetime.now().strftime("%Y%m%d%H%M"),
     }
-    log = Path(dest) / ".lcdb-wf-deployment.json"
-
-    with open(log, "w") as fout:
-        fout.write(json.dumps(d) + "\n")
-    os.chmod(log, 0o440)
-
-    info("Wrote details of deployment to {log}".format(**locals()))
+    log = dest / ".lcdb-wf-deployment.json"
+    log.write_text(json.dumps(d, indent=2) + "\n")
+    log.chmod(0o440)
+    info(f"Wrote details of deployment to {log}")
 
 
-def build_envs(dest, additional_main=None, additional_r=None, conda_frontend="conda"):
+def export(repo, ref, flavor, dest, mismatch_ok):
+    """Copy the selected workflow files from a Git commit into dest.
+
+    Read from a local repository without switching branches, or make a temporary
+    clone for a remote URL. Only committed files are included. After extraction,
+    record the commit SHA in .lcdb-wf-deployment.json.
     """
-    Build conda environments.
+    # Some HPC clusters backport extraction filters to older Python versions,
+    # but error if not
+    if not hasattr(tarfile, "data_filter"):
+        raise ValueError(
+            "Use Python 3.6+ with tarfile extraction filters (built in since 3.12)."
+        )
 
-    Parameters
-    ----------
+    with tempfile.TemporaryDirectory() as tmp:
+        if Path(repo).exists():
+            source = Path(repo).resolve()
+            repo = str(source)
+            if ref is None and (source / ".git").exists():
+                if git("diff", "--quiet", "HEAD", "--", cwd=source, check=False):
+                    warning(
+                        f"{repo} has uncommitted changes; only committed files are deployed."
+                    )
+        else:
+            # GitHub doesn't support git archive --remote directly. So we use
+            # a lightweight bare clone which lets us run git archive locally
+            # without checking out the entire project.
+            source = Path(tmp) / "repo.git"
+            git("clone", "--bare", "--", repo, str(source))
 
-    dest : str
-        Destination path. This is the project directory (likely as specified on
-        the command line with --dest) in which the env and env-r yaml files
-        should already exist. Envs will be created in here.
+        sha = resolve_commit(source, ref)
+        check_deploy_script(source, sha, mismatch_ok)
+        message = git("log", "-1", "--format=%s", sha, cwd=source, capture=True)
 
-    additional_main : list
-        Other packages to install, e.g., a snakemake plugin needed for
-        a cluster profile, into the main environment.
+        # Build the archive in a temporary directory so that if a pathspec
+        # matches no files, Git fails before we write anything to dest.
+        archive = Path(tmp) / "project.tar"
 
-    additional_r : list
-        Other packages to install into the R environment.
+        paths = PATHS["common"] + PATHS[flavor]
 
-    conda_frontend : 'mamba' | 'conda'
-        Which front-end to use (terminology borrowed from Snakemake)
+        git(
+            "archive",
+            "--format=tar",
+            f"--output={archive}",
+            sha,
+            "--",
+            *paths,
+            ":(exclude,glob)**/__pycache__/**",
+            cwd=source,
+        )
+        with tarfile.open(archive) as files:
+            # The data filter is for security: it keeps scripts executable and
+            # allows relative links like hg19.yaml -> GENCODE_v19.yaml, but
+            # rejects paths and links that would escape the project directory.
+            files.extractall(dest, filter="data")
+        deployment_json(dest, repo, ref, sha, message, flavor)
 
+
+def build_envs(dest, additional_main=None, additional_r=None):
+    """Create the main and R environments under dest from the deployed YAML files.
+
+    Install additional_main and additional_r only in their respective environments.
     """
-    mapping = [
+    for env, yml, extras in (
         ("./env", "env.yml", additional_main),
         ("./env-r", "env-r.yml", additional_r),
-    ]
-    for env, yml, additional in mapping:
-        info("Building environment " + os.path.join(dest, env))
-
-        try:
-            # conda and mamba can be hard to kill, possibly because they're
-            # doing threaded things. So we use Popen explicitly to capture the
-            # process ID so it can be killed if the user hits ^C.
-            #
-            # Here we use Popen directly in order to get the process ID so that
-            # it can be explictly kill upon KeyboardInterrupt.
-            cmds = [
-                conda_frontend,
-                "env",
-                "create",
-                "-p",
-                env,
-                "--file",
-                yml,
-            ]
-            p = sp.Popen(cmds, universal_newlines=True, cwd=dest)
-            p.wait()
-            if p.returncode:
-                error(
-                    "Error running {conda_frontend}, '".format(**locals()) + " ".join(cmds)
-                )
-                sys.exit(1)
-
-            if additional:
-                info(f"Adding {additional} to environment")
-                cmds = [conda_frontend, "install", "-y", "-p", env] + additional
-                p = sp.Popen(cmds, universal_newlines=True, cwd=dest)
-                p.wait()
-                if p.returncode:
-                    error(
-                        "Error running {conda_frontend}, '".format(**locals()) + " ".join(cmds)
-                    )
-                    sys.exit(1)
-
-        except KeyboardInterrupt:
-            print("")
-            error(
-                "Killing running {conda_frontend} job, '".format(**locals())
-                + " ".join(cmds)
+    ):
+        info(f"Building environment {dest / env}")
+        sp.run(
+            ["conda", "env", "create", "-p", env, "--file", yml],
+            cwd=dest,
+            check=True,
+        )
+        if extras:
+            info(f"Adding {extras} to environment")
+            sp.run(
+                ["conda", "install", "-y", "-p", env, *extras],
+                cwd=dest,
+                check=True,
             )
-            p.kill()
-            sys.exit(1)
-
-        full_env = Path(dest) / env
-        info(f"Created env {full_env}")
 
 
-if __name__ == "__main__":
-
-    additional_main_from_env_var = os.getenv("LCDBWF_ADDITIONAL_MAIN", [])
-
+def parse_args():
     ap = argparse.ArgumentParser(usage=usage)
     ap.add_argument(
         "--flavor",
+        choices=FLAVORS,
         default="full",
-        help="""Options are {0}. Default is full.""".format(
-            ["full", "rnaseq", "chipseq"]
-        ),
+        help="Which workflows to deploy. Default is full.",
     )
     ap.add_argument(
-        "--dest", help="""Destination directory in which to copy files""", required=True
+        "--dest",
+        type=Path,
+        required=True,
+        help="New or empty deployment directory.",
     )
-
     ap.add_argument(
-        "--clone",
-        action="store_true",
-        help=f"""Make a new clone to a staging area (at the location specified
-        by --staging which defaults to {default_staging}) and deploy from
-        there. Useful if using this script as a standalone tool. You can also
-        use --branch to configure which branch to deploy from that clone.""",
+        "--repo",
+        help=f"""Git repository (URL or local path) to deploy from. Default is
+        the lcdb-wf clone this script is in, if any, otherwise {DEFAULT_REPO}.""",
     )
-
-    ap.add_argument(
-        "--staging",
-        help="""Only used when --clone is specified. Clone the main git repo to
-        this directory and do a diff on the deploy.py script found there to
-        ensure this one is up-to-date, and if so then proceed using the new clone as the source.
-        """,
-    )
-
     ap.add_argument(
         "--branch",
-        help="Branch to checkout if using --staging to clone a temporary copy. Default is %(default)s.",
-        default="master",
+        help="""Branch, tag, or commit to deploy. Default is the repository's
+        default branch, or the current HEAD if deploying from a local clone.""",
     )
-
     ap.add_argument(
         "--build-envs",
         action="store_true",
@@ -389,23 +314,13 @@ if __name__ == "__main__":
         provided for --dest.""",
     )
     ap.add_argument(
-        "--conda-frontend",
-        help="Set program (conda or mamba) to use when creating environments. Default is %(default)s.",
-        default="conda",
-    )
-    ap.add_argument(
-        "--rsync-args",
-        help="Options for rsync when deploying to a new directory. Default is %(default)s.",
-        default="-rlt",
-    )
-
-    ap.add_argument(
         "--additional-main",
         help="""Additional packages to install in main environment (only
         relevant with --build-envs). For example,
         'snakemake-executor-plugin-cluster-generic' to support a cluster
         profile. You can use the env var LCDBWF_ADDITIONAL_MAIN to supply this
-        argument automatically instead.""",
+        argument automatically instead (space-separated; quote specs containing
+        spaces).""",
         nargs="+",
     )
     ap.add_argument(
@@ -413,46 +328,52 @@ if __name__ == "__main__":
         help="Additional packages to install in R environment (only relevant with --build-envs)",
         nargs="+",
     )
+    ap.add_argument(
+        "--mismatch-ok",
+        action="store_true",
+        help="""Continue even if this script differs from deploy.py in the
+        commit being deployed. For testing.""",
+    )
+    ap.add_argument("--verbose", action="store_true", help="Show Git commands.")
+    return ap.parse_args()
 
-    ap.add_argument("--mismatch-ok", action="store_true", help="Used for testing")
-    args = ap.parse_args()
+
+def main():
+    args = parse_args()
+    logging.basicConfig(
+        format="%(asctime)s [%(module)s] %(message)s",
+        level=logging.DEBUG if args.verbose else logging.INFO,
+        datefmt="%Y-%m-%dT%H:%M:%S",
+    )
     dest = args.dest
-    flavor = args.flavor
 
-    if args.staging and not args.clone:
-        print(
-            "ERROR: --staging was specified but --clone was not. Did you want to use --clone?",
-            file=sys.stderr,
+    extra = shlex.split(os.getenv("LCDBWF_ADDITIONAL_MAIN", ""))
+    if extra and args.additional_main:
+        raise ValueError("Unset LCDBWF_ADDITIONAL_MAIN before using --additional-main.")
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        raise ValueError(
+            f"{dest} already exists and is not an empty directory, aborting!"
         )
-        sys.exit(1)
-    if args.clone:
-        if args.staging is None:
-            args.staging = default_staging
-        source = os.path.abspath(args.staging)
-        clone_repo(args.staging, args.branch, mismatch_ok=args.mismatch_ok)
-    else:
-        source = Path(__file__).parent.resolve()
 
-    include = write_include_file(source, flavor)
-    rsync(include, source, dest, args.rsync_args)
-    deployment_json(source, dest)
-
-    if additional_main_from_env_var:
-        if args.additional_main:
-            print(
-                "ERROR: Unset LCDBWF_ADDITIONAL_MAIN env var if you want to use the --additional-main argument."
-            )
-            sys.exit(1)
-        additional_main = [additional_main_from_env_var]
-    else:
-        additional_main = args.additional_main
+    repo = args.repo or parent_repo() or DEFAULT_REPO
+    export(repo, args.branch, args.flavor, dest, args.mismatch_ok)
 
     if args.build_envs:
         build_envs(
             dest,
-            additional_main=additional_main,
+            additional_main=extra or args.additional_main,
             additional_r=args.additional_r,
-            conda_frontend=args.conda_frontend,
         )
 
-    warning("Deployment complete in {args.dest}".format(**locals()))
+    warning(f"Deployment complete in {dest}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, sp.CalledProcessError, tarfile.TarError) as exc:
+        error(str(exc))
+        sys.exit(1)
+    except KeyboardInterrupt:
+        error("Interrupted.")
+        sys.exit(1)
