@@ -22,7 +22,8 @@ What you need
   (mostly for the conda environment).
 - `conda <https://docs.conda.io/en/latest/>`_ with the bioconda channel set
   up (`instructions <https://bioconda.github.io/#usage>`_).
-- ``git``, ``rsync`` and ``wget``.
+- ``git``, ``wget`` and Python 3.6+ with ``tarfile`` extraction filters
+  (built in since Python 3.12; earlier versions need the security backport).
 - Internet access.
 
 1. Deploy a project

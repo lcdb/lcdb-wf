@@ -10,6 +10,15 @@ improvements that have been requested over the years.
 
 - Requires Snakemake 8+
 - Removed colocalization workflow
+- ``deploy.py --build-envs`` now always uses conda. The ``--conda-frontend``
+  option has been removed.
+- ``deploy.py`` now uses ``git archive`` instead of ``rsync`` and ``distutils``.
+  It exports committed files only, even from a local working directory
+  with edits. Use ``--repo`` to override the source. ``--clone``, ``--staging``
+  and ``--rsync-args`` are gone. The deployment record includes the full
+  commit SHA, source, requested revision and flavor. See
+  :ref:`updating` for Git and Vim commands to compare your project with
+  the original deployment and newer upstream versions.
 
 
 v1.10.3

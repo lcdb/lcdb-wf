@@ -32,7 +32,6 @@ Add ``--build-envs`` to the :file:`deploy.py` command (:ref:`howto-deploy`):
     python deploy.py --dest /path/to/project --flavor rnaseq --build-envs
 
 This creates :file:`/path/to/project/env` and :file:`/path/to/project/env-r`.
-Use ``--conda-frontend mamba`` if you prefer mamba.
 
 Build the environments in an existing deployment
 ------------------------------------------------

@@ -31,14 +31,10 @@ Environment variables
        Use it, for example, to fix permissions or copy results.
    * - ``LCDBWF_ADDITIONAL_MAIN``
      - :file:`deploy.py`
-     - A package to install into the main environment with
-       ``--build-envs``, as if given to ``--additional-main``. The whole
-       value is one package spec. Can't be combined with
+     - Space-separated packages to install into the main environment with
+       ``--build-envs``. Quote specs containing spaces within the value,
+       e.g. ``'numpy >=2' pandas``. Can't be combined with
        ``--additional-main``. See :ref:`ref-deploy-cli`.
-   * - ``USER``
-     - :file:`deploy.py`
-     - Sets the default ``--staging`` directory,
-       :file:`/tmp/{USER}-lcdb-wf-staging`.
    * - ``LCDB_WF_TEST``
      - ``lcdbwf::load_config()`` (downstream R)
      - If set (to any value), ``config$toggle$test`` is ``TRUE``

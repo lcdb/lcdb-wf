@@ -3,23 +3,29 @@
 deploy.py
 =========
 
-:file:`deploy.py` copies the files needed to run a workflow from an lcdb-wf
-repository into an analysis directory, records which commit was used, and
-can build the conda environments. See :ref:`howto-deploy`.
+:file:`deploy.py` exports the files needed to run a workflow from an
+lcdb-wf repository into an analysis directory, records which commit was used,
+and can build the conda environments. See :ref:`howto-deploy`.
 
 .. code-block:: text
 
     python deploy.py --dest DEST [--flavor {full,rnaseq,chipseq}]
-                     [--clone [--staging DIR] [--branch BRANCH]]
-                     [--build-envs [--conda-frontend {conda,mamba}]
-                                   [--additional-main PKG ...]
+                     [--repo REPO] [--branch REF]
+                     [--build-envs [--additional-main PKG ...]
                                    [--additional-r PKG ...]]
-                     [--rsync-args ARGS] [--mismatch-ok]
+                     [--mismatch-ok] [--verbose]
 
-.. note::
+How it works
+------------
 
-   :file:`deploy.py` is still changing. This page describes the version in
-   the repository at the time of writing.
+1. Use a local repository directly, or make a temporary bare clone of a
+   remote repository.
+2. Resolve the requested revision to a commit. Check that :file:`deploy.py`
+   matches the script in that commit (see ``--mismatch-ok``).
+3. Run ``git archive`` with the :ref:`flavor's pathspecs <ref-deploy-cli-flavors>`
+   and extract the archive into ``--dest``. No Git history is copied.
+4. Write :file:`.lcdb-wf-deployment.json` (:ref:`ref-deploy-cli-record`).
+5. With ``--build-envs``, build the conda environments.
 
 Options
 -------
@@ -33,32 +39,25 @@ Options
      - Description
    * - ``--dest DIR``
      - (required)
-     - Directory to deploy into.
+     - New or empty directory for deployment.
    * - ``--flavor NAME``
      - ``full``
-     - Which files to copy: ``rnaseq``, ``chipseq`` or ``full``. See
-       :ref:`ref-deploy-cli-flavors`. The value isn't validated; any other
-       value copies only the shared files.
-   * - ``--clone``
-     - off
-     - Clone https://github.com/lcdb/lcdb-wf.git into the staging directory,
-       check out ``--branch``, and deploy from that clone instead of from the
-       repository :file:`deploy.py` is in.
-   * - ``--staging DIR``
-     - :file:`/tmp/{USER}-lcdb-wf-staging`
-     - Where to clone with ``--clone``. Must not exist. Using it without
-       ``--clone`` is an error.
-   * - ``--branch NAME``
-     - ``master``
-     - Branch (or tag, or commit) to check out in the clone. Only used with
-       ``--clone``.
+     - Which files to export: ``rnaseq``, ``chipseq`` or ``full``. See
+       :ref:`ref-deploy-cli-flavors`.
+   * - ``--repo REPO``
+     - see description
+     - Git repository (URL or local path) to deploy from. Defaults to the
+       lcdb-wf clone that :file:`deploy.py` is in, or
+       https://github.com/lcdb/lcdb-wf.git if it was run on its own.
+   * - ``--branch REF``
+     - see description
+     - Branch, tag or commit to deploy. Branch names take precedence over
+       tags. Defaults to the remote's default branch or the local
+       repository's current ``HEAD``.
    * - ``--build-envs``
      - off
-     - After copying, create the conda environments :file:`DEST/env` from
+     - After deploying, create the conda environments :file:`DEST/env` from
        :file:`env.yml` and :file:`DEST/env-r` from :file:`env-r.yml`.
-   * - ``--conda-frontend NAME``
-     - ``conda``
-     - Program used to create the environments: ``conda`` or ``mamba``.
    * - ``--additional-main PKG ...``
      - none
      - Extra conda packages to install into :file:`env` with
@@ -69,24 +68,27 @@ Options
      - none
      - Extra conda packages to install into :file:`env-r` with
        ``--build-envs``.
-   * - ``--rsync-args ARGS``
-     - ``-rlt``
-     - Options passed to ``rsync`` for copying.
    * - ``--mismatch-ok``
      - off
-     - With ``--clone``, continue even if the clone's :file:`deploy.py`
-       differs from the one being run. For testing.
+     - Continue (with a warning) even if the :file:`deploy.py` being run
+       differs from the one in the deployed commit. For testing.
+   * - ``--verbose``
+     - off
+     - Log Git commands to stderr.
 
 .. _ref-deploy-cli-flavors:
+
+
 
 Flavors
 -------
 
-Every flavor copies the shared files:
+Each flavor selects files using Git pathspecs defined in ``PATHS`` in
+:file:`deploy.py`. Every flavor includes:
 
-- :file:`include/`, :file:`lib/`, :file:`scripts/` (recursively, without
-  ``__pycache__``)
+- :file:`include/`, :file:`lib/`, :file:`scripts/`
 - :file:`env.yml`, :file:`env-r.yml`, :file:`.gitignore`
+- :file:`.lcdb-wf-deployment.json` (generated after export)
 
 Plus, by flavor:
 
@@ -104,48 +106,49 @@ Plus, by flavor:
      - :file:`workflows/chipseq/Snakefile`, :file:`workflows/chipseq/config/`,
        :file:`workflows/chipseq/chipseq_trackhub.py`
    * - ``full``
-     - Both of the above, plus :file:`workflows/figures/` (and the
-       ``colocalization`` and ``external`` workflows, if present)
+     - Both of the above, plus :file:`workflows/figures/`
 
-Only files committed at ``HEAD`` of the source repository are copied;
-untracked files and new files that haven't been committed are skipped.
-Uncommitted *changes* to committed files are copied. Test infrastructure
-(:file:`run_test.sh`, :file:`test/`, :file:`ci/`, :file:`docs/`) is not
-copied.
+Only committed files are exported. Directory pathspecs include all tracked
+files underneath them except those in ``__pycache__`` directories.
+New paths outside those directories must be selected explicitly in ``PATHS``.
+Every inclusion pathspec must match at the chosen commit or ``git archive``
+fails.
 
-To add a new deployable path, update ``PATTERN_DICT`` in
-``write_include_file()``. The patterns use ``MANIFEST.in`` syntax.
+.. _ref-deploy-cli-record:
 
 Deployment record
 -----------------
 
 Each deployment writes :file:`DEST/.lcdb-wf-deployment.json` (read-only, mode
-``0440``), one line of JSON:
+``0440``):
 
 .. code-block:: json
 
     {
       "git": {
-        "commit": "b99ab2f",
+        "commit": "1858988cf3777c66ea94f3c9a669b77e582a85a7",
         "message": "next phase of docs refactor",
-        "remotes": ["origin\thttps://github.com/lcdb/lcdb-wf.git (fetch)", "..."],
-        "branch": "master"
+        "repo": "https://github.com/lcdb/lcdb-wf.git",
+        "ref": "master"
       },
+      "flavor": "rnaseq",
       "timestamp": "202601011200"
     }
 
-``commit`` and ``message`` are from ``git log --oneline -1`` in the source
-repository; ``timestamp`` is the local time of deployment (``YYYYmmddHHMM``).
-Because the file is read-only, deploying again into the same directory fails
-when it tries to rewrite it; remove the file first.
+``commit`` is the full SHA deployed and ``message`` its subject line;
+``ref`` is ``--branch`` as given (``HEAD`` if not given);
+``timestamp`` is the local time of deployment (``YYYYmmddHHMM``).
+Use ``commit`` to :ref:`compare your project with upstream <updating>`.
 
 Exit status
 -----------
 
-Non-zero if ``--staging`` is given without ``--clone``, if the staging
-directory already exists, if the cloned :file:`deploy.py` differs (without
-``--mismatch-ok``), if both ``--additional-main`` and
-``LCDBWF_ADDITIONAL_MAIN`` are given, or if ``git``, ``rsync`` or conda fail.
+Non-zero if ``--dest`` exists and is not an empty directory, if ``--branch``
+can't be found, if the :file:`deploy.py` being run differs from the deployed
+one (without ``--mismatch-ok``), if both ``--additional-main`` and
+``LCDBWF_ADDITIONAL_MAIN`` are given, or if Git, archive extraction or conda
+fails. Invalid revisions and script mismatches are checked before extracting
+any files.
 
 .. seealso::
 
