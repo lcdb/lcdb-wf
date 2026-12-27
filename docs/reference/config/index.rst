@@ -44,10 +44,11 @@ Relative paths
     directory Snakemake is run from.
 
 The default :file:`workflows/rnaseq/config/config.yaml` sets only
-``sampletable`` and ``stranded``. The ``genome``, ``annotation`` and
-``organism`` keys must come from another config file, usually a reference
-template. The default :file:`workflows/chipseq/config/config.yaml` includes a
-test genome and example peak-calling runs.
+``sampletable`` and ``stranded``, and the default
+:file:`workflows/chipseq/config/config.yaml` sets only ``sampletable`` and
+example peak-calling runs. The reference keys (``genome``, plus ``annotation``
+and ``organism`` for RNA-seq) must come from another config file, usually
+a reference template.
 
 Top-level keys
 --------------

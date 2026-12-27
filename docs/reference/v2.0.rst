@@ -22,7 +22,7 @@ behind the changes.
 
 - Using prepared reference configs is now more obvious and can use standard
   Snakemake commandline args (``--configfile``, ``--config``) to modify at run
-  time.
+  time. The default RNA-seq and ChIP-seq configs no longer include a genome.
 
 - The prepared reference configs have been updated to the latest assemblies.
 

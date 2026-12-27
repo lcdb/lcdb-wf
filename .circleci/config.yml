@@ -203,7 +203,9 @@ variables:
           conda activate $LCDBWF_ENV
           cd $DEPLOY/workflows/chipseq
           ./run_test.sh --use-conda -j2 -k -p --show-failed-logs
-          python chipseq_trackhub.py config/config.yaml config/hub_config.yaml
+          python chipseq_trackhub.py \
+            config/config.yaml config/hub_config.yaml \
+            --additional-configs ../../include/reference_config_templates/test.yaml
 
   # --------------------------------------------------------------------------
   # Previous versions had an error where chipseq peaks needed to be defined for

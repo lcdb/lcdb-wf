@@ -42,8 +42,8 @@ Fix common errors
 -----------------
 
 ``ConfigurationError: Config is missing 'genome' key`` (or ``'annotation'``, ``'organism'``)
-    The RNA-seq :file:`config/config.yaml` has no references in it by
-    default. Add them, or pass a reference template with ``--configfile``
+    The default :file:`config/config.yaml` files have no references in
+    them. Add them, or pass a reference template with ``--configfile``
     (:ref:`howto-configure-references`).
 
 A Picard job fails immediately

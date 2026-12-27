@@ -88,8 +88,9 @@ Each workflow directory has a :file:`run_test.sh`. It runs
 then runs ``snakemake -s Snakefile.test`` with any arguments you give it. The
 preprocessor swaps lines marked ``# [disable for test]`` for the commented-out
 lines marked ``# [enable for test]`` (lower Java memory, fewer ``fastq-dump``
-reads, no bigWig normalization). The RNA-seq :file:`run_test.sh` also adds
-``--configfile ../../include/reference_config_templates/test.yaml``. See
+reads, no bigWig normalization). It also adds
+``--configfile ../../include/reference_config_templates/test.yaml`` to supply
+the test genome. See
 :ref:`decisions-testframework` for why the defaults are production settings.
 
 RNA-seq (the same commands as CI):
@@ -184,7 +185,8 @@ locally:
 
     cd ../chipseq
     sbatch ../../include/WRAPPER_SLURM \
-        --configfile ../../test/test_configs/complex-dataset-chipseq-config.yaml \
+        --configfile ../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml \
+            ../../test/test_configs/complex-dataset-chipseq-config.yaml \
         --config sampletable=../../test/test_configs/complex-dataset-chipseq-sampletable.tsv
 
 :file:`run_complex_test.sh` in each workflow directory holds the same

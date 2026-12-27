@@ -71,7 +71,7 @@ Paths are relative to :file:`include/reference_config_templates/`.
      - Small dm6 subset from `lcdb-test-data
        <https://github.com/lcdb/lcdb-test-data>`__
      - Uncompressed sources, gzipped with ``lib.utils.gzipped``. Used by
-       :file:`workflows/rnaseq/run_test.sh`.
+       :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.
 
 The templates don't set ``stranded``, ``sampletable`` or ``chipseq``; those
 come from the workflow's :file:`config/config.yaml` or ``--config``. The
