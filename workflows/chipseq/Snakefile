@@ -71,11 +71,11 @@ rule chromsizes:
     log:
         f"{REFERENCES}/logs/genome.chromsizes.log",
     resources:
-        mem="24g",
+        # mem="2500m",  # [enable for test]
+        mem="24g",  # [disable for test]
         runtime="2h",
     params:
-        # java_args='-Xmx2g'  # [enable for test]
-        java_args="-Xmx20g",  # [disable for test]
+        java_args=utils.java_args,
     shell:
         "export LC_COLLATE=C; "
         "rm -f {output}.tmp "
@@ -319,12 +319,12 @@ rule markduplicates:
         "data/chipseq_samples/{sample}/logs/{sample}.cutadapt.unique.nodups.bam.log",
     threads: 1
     resources:
-        mem="32g",
+        # mem="2500m",  # [enable for test]
+        mem="32g",  # [disable for test]
         disk="100g",
         runtime="2h",
     params:
-        # java_args='-Xmx2g'  # [enable for test]
-        java_args="-Xmx20g",  # [disable for test]
+        java_args=utils.java_args,
     shell:
         "picard "
         "{params.java_args} "
@@ -350,12 +350,12 @@ rule merge_techreps:
         "data/chipseq_merged/{label}/logs/{label}.cutadapt.unique.nodups.merged.bam.log",
     threads: 1
     resources:
-        mem="32g",
+        # mem="2500m",  # [enable for test]
+        mem="32g",  # [disable for test]
         disk="100g",
         runtime="2h",
     params:
-        # java_args='-Xmx2g'  # [enable for test]
-        java_args="-Xmx32g",  # [disable for test]
+        java_args=utils.java_args,
     script:
         "../../scripts/chipseq/merge_and_dedup.py"
 
@@ -372,11 +372,11 @@ if is_paired:
             "data/chipseq_merged/{label}/logs/{label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.metrics.log",
         threads: 1
         resources:
-            mem="32g",
+            # mem="2500m",  # [enable for test]
+            mem="32g",  # [disable for test]
             runtime="2h",
         params:
-            # java_args='-Xmx2g'  # [enable for test]
-            java_args="-Xmx20g",  # [disable for test]
+            java_args=utils.java_args,
         shell:
             "picard "
             "{params.java_args} "

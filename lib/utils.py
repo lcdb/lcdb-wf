@@ -844,4 +844,22 @@ def prepare_rnaseq_sampletable(config):
     return sampletable
 
 
+def java_args(wildcards, resources):
+    """
+    Params function that sets the Java heap to the rule's memory,
+    minus 2 GB for the JVM overhead (or 20%, whichever is smaller)
+
+    In a dry run with `--set-resources rule:mem=...`, Snakemake may not have
+    resolved mem yet and reports it as "<TBD>", so pass that along for display.
+    Snakemake resolves it before the job runs. Any other missing value is an
+    error.
+    """
+    mem_mb = resources.get("mem_mb")
+    if isinstance(mem_mb, int):
+        return f"-Xmx{mem_mb - min(mem_mb // 5, 2000)}m"
+    if "<TBD>" in (str(mem_mb), str(resources.get("mem"))):
+        return "-Xmx<TBD>"
+    raise ValueError("java_args needs the rule to set the `mem` resource")
+
+
 # vim: ft=python

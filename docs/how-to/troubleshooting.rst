@@ -47,9 +47,10 @@ Fix common errors
     (:ref:`howto-configure-references`).
 
 A Picard job fails immediately
-    Picard rules give Java ``-Xmx20g`` or more. If the job has less
-    memory than that, the JVM can fail at startup. Give the rule more memory
-    or lower ``java_args`` in the Snakefile (:ref:`howto-customize-rules`).
+    Picard rules set the Java heap to slightly less than the rule's ``mem``
+    (32 GB for most of them). If the machine has less memory than that, the JVM can fail
+    at startup. Lower ``mem`` for the rule to match the machine
+    (:ref:`howto-customize-rules`).
 
 STAR index or STAR alignment is killed
     Building a STAR index for a mammalian genome needs about 64 GB of RAM.

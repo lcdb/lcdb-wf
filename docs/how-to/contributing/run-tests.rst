@@ -80,7 +80,7 @@ Run workflows with test settings
 
     Don't run the workflows on the test data with plain ``snakemake`` on
     a small machine. The Snakefiles are written with production settings
-    (for example ``-Xmx20g`` for Java tools), which can exhaust RAM. Use
+    (for example ``mem="32g"`` for Java tools), which can exhaust RAM. Use
     :file:`run_test.sh`.
 
 Each workflow directory has a :file:`run_test.sh`. It runs

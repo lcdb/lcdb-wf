@@ -61,10 +61,11 @@ editing:
 
     snakemake --set-resources star:mem=48g star:runtime=4h --set-threads star=16
 
-Picard-based rules (e.g. ``markduplicates``, ``collectrnaseqmetrics``) also
-take their Java heap size from ``params: java_args`` (``-Xmx20g`` by
-default). If you lower ``mem`` for one of those rules, lower ``java_args`` to
-match.
+Picard-based rules (e.g. ``markduplicates``, ``collectrnaseqmetrics``) set
+their Java heap size (``-Xmx``) to ``mem`` minus 2 GB for JVM overhead (or
+minus 20%, whichever is smaller). See ``utils.java_args`` in
+:file:`lib/utils.py`. Changing ``mem``, in the Snakefile or with
+``--set-resources``, changes the heap to match.
 
 For peak callers, put extra arguments in the peak-calling config's ``extra``
 instead (:ref:`howto-configure-peak-calling`).
