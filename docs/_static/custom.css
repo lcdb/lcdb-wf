@@ -1,0 +1,30 @@
+/* Small muted label showing which docs section a link points to (added in conf.py) */
+.section-badge {
+  color: var(--sy-c-light);
+  font-size: 0.7em;
+  font-weight: 500;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+}
+
+/* The badge is part of the link, but only the link text is underlined */
+.yue a.has-section-badge,
+.yue a.has-section-badge:hover {
+  border-bottom: none;
+}
+.yue a.has-section-badge > span:not(.section-badge) {
+  border-bottom: 1px solid var(--yue-c-link-border);
+}
+.yue a.has-section-badge:hover > span:not(.section-badge) {
+  border-bottom-width: 2px;
+}
+.yue a.has-section-badge:hover > .section-badge {
+  color: var(--sy-c-text);
+}
+
+/* Sphinx only marks the outermost compact list as "simple", so the theme
+   leaves nested ones widely spaced */
+.yue ul.simple :is(ul, ol) > li > p,
+.yue ol.simple :is(ul, ol) > li > p {
+  margin: 0;
+}
