@@ -47,7 +47,8 @@ not covered here.
      - string or ``NULL``
      - ``NULL``
      - colData column used to sum counts of technical replicates; samples
-       with the same value are combined. ``NULL`` means no collapsing.
+       with the same value are combined. ``NULL`` means no collapsing. When
+       set, the PCA section also shows the uncollapsed samples.
    * - ``alpha``
      - number
      - ``0.1``

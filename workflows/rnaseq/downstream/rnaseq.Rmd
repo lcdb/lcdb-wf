@@ -117,6 +117,27 @@ dds_initial <- lcdbwf:::make_dds(
   parallel=config$parallel$parallel
 )
 vsd <- varianceStabilizingTransformation(dds_initial, blind=TRUE)
+
+# If technical replicates are being collapsed (as per config), also transform
+# the uncollapsed counts so that the PCA can show whether technical replicates
+# agree.
+vsd_uncollapsed <- NULL
+if (!is.null(config$main$collapse_by)) {
+  # make_dds() falls back to the config when collapse_by=NULL, so turn off
+  # collapsing in a copy of the config.
+  config_uncollapsed <- config
+  config_uncollapsed$main$collapse_by <- NULL
+  vsd_uncollapsed <- varianceStabilizingTransformation(
+    lcdbwf:::make_dds(
+      list(sampletable=colData, design=~1),
+      config=config_uncollapsed,
+      featureCounts=featurecounts_file,
+      salmon_pattern=salmon_pattern,
+      parallel=config$parallel$parallel
+    ),
+    blind=TRUE
+  )
+}
 ```
 
 # Experiment overview
@@ -146,13 +167,24 @@ lcdbwf:::plot_heatmap(vsd, colData, cols_for_grouping=config$plotting$covariates
 
 ## PCA {.tabset}
 
-```{r pca, results='asis', cache=TRUE, config=c(text$qc$pca, config$plotting$covariates_for_plots), dependson='dds_initial'}
+```{r pca, results='asis', cache=TRUE, config=c(text$qc$pca, text$qc$pca_uncollapsed, config$plotting$covariates_for_plots), dependson='dds_initial'}
 # Plot PCA plots, optionally tabbed with different factors colored, for QC.
 lcdbwf:::mdcat(text$qc$pca)
+if (!is.null(vsd_uncollapsed)) lcdbwf:::mdcat(text$qc$pca_uncollapsed)
 for(group in config$plotting$covariates_for_plots){
     lcdbwf:::mdcat('### ', paste(group, sep=", "))
     p <- lcdbwf:::plotPCA.ly(vsd, intgroup=group)
     print(htmltools::tagList(ggplotly(p)))
+}
+
+# With collapse_by set, add tabs for the uncollapsed samples, including one
+# colored by the collapse_by column.
+if (!is.null(vsd_uncollapsed)) {
+    for(group in union(config$plotting$covariates_for_plots, config$main$collapse_by)){
+        lcdbwf:::mdcat('### ', group, ' (uncollapsed)')
+        p <- lcdbwf:::plotPCA.ly(vsd_uncollapsed, intgroup=group)
+        print(htmltools::tagList(ggplotly(p)))
+    }
 }
 ```
 

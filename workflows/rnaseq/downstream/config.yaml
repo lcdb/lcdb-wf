@@ -34,7 +34,8 @@ main:
   # column, the counts across samples sharing that value will be summed.
   # Typically this would be set to the column representing biological
   # replicate, assuming technical replicates share the same biological
-  # replicate ID.
+  # replicate ID. The PCA section of the report then also shows the uncollapsed
+  # samples, to check that technical replicates agree.
   collapse_by: NULL
 
   # By default DESeq2 assumes alpha of 0.1 when filtering low-count genes. This

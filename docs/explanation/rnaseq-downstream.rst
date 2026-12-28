@@ -116,10 +116,11 @@ What :file:`rnaseq.Rmd` does, chunk by chunk
        cache key of every later chunk.
    * - ``dds_initial``
      - An object with design ``~1`` and its variance-stabilized counts
-       (``blind=TRUE``), used only for QC.
+       (``blind=TRUE``), used only for QC. If ``collapse_by`` is set, also
+       the variance-stabilized counts before collapsing.
    * - ``sample_heatmap``, ``pca``, ``sizefactors``
-     - QC: sample-distance heatmap, PCA per ``covariates_for_plots`` column,
-       size factors.
+     - QC: sample-distance heatmap, PCA per ``covariates_for_plots`` column
+       (before and after collapsing, if ``collapse_by`` is set), size factors.
    * - ``dds_list``
      - The objects used for testing (:ref:`howto-downstream-dds-list`).
    * - ``dds_diagnostics``

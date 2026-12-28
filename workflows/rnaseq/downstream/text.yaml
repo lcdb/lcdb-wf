@@ -21,6 +21,14 @@ qc:
     variance explained by each principal component is indicated in the axes
     label.
 
+  # Only shown when main: collapse_by is set in config.yaml
+  pca_uncollapsed: |
+
+    Technical replicates have been combined by summing their counts. The tabs
+    labeled "uncollapsed" show the samples before combining. Technical
+    replicates of the same library should be very close together there; if they
+    are not, investigate before relying on the combined counts.
+
 # SIZE FACTORS -----------------------------------------------------------------
 sizefactors: |
   ## Size factors {.tabset}
