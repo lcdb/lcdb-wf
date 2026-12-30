@@ -693,7 +693,7 @@ def mappings_tsv(
     include_attributes, exclude_attributes : list
         Mutually exclusive. Restrict the attributes reported in the TSV. Should at least have
         a column for gene ID and transcript ID in order for downstream RNA-seq
-        work.
+        work. The "__featuretype__" column is always included.
     """
 
     if exclude_featuretypes and include_featuretypes:
@@ -717,10 +717,10 @@ def mappings_tsv(
 
         d = dict(f.attributes)
 
-        if include_featuretypes:
-            d = {k: v for k, v in d.items() if k in include_featuretypes}
-        if exclude_featuretypes:
-            d = {k: v for k, v in d.items() if k not in exclude_featuretypes}
+        if include_attributes:
+            d = {k: v for k, v in d.items() if k in include_attributes}
+        if exclude_attributes:
+            d = {k: v for k, v in d.items() if k not in exclude_attributes}
 
         keys.update(d.keys())
         d["__featuretype__"] = ft
@@ -739,10 +739,10 @@ def mappings_tsv(
                 d[k] = "|".join(v)
         return d
 
+    # Requested attributes always get a column even when missing from the GTF
     if include_attributes:
-        sorted_keys = sorted(include_attributes)
-    else:
-        sorted_keys = sorted(keys)
+        keys.update(include_attributes)
+    sorted_keys = sorted(keys)
     with open(tsv, "w") as fout:
         writer = csv.DictWriter(
             fout, fieldnames=sorted_keys, restval="", delimiter="\t"
