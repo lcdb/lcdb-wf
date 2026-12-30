@@ -1,31 +1,11 @@
+sampletable: '../../test/test_configs/test_sra_sampletable.csv'
+
 organism: 'Homo sapiens'
-
-# If not specified here, use the environment variable REFERENCES_DIR.
-references_dir: 'references_data'
-
-aligner:
-  index: 'star'
-  tag: 'gencode-v28'
 
 stranded: 'fr-firststrand'
 
-rrna:
-  index: 'bowtie2'
-  tag: 'rRNA'
+genome:
+  url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/GRCh38.primary_assembly.genome.fa.gz"
 
-gtf:
-  tag: "gencode-v28"
-
-salmon:
-  tag: "gencode-v28"
-
-fastq_screen:
-  - label: rRNA
-    organism: human
-    tag: rRNA
-  - label: human
-    organism: human
-    tag: gencode-v28
-
-include_references:
-  - '../../include/reference_configs/Drosophila_melanogaster.yaml'
+annotation:
+  url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.primary_assembly.annotation.gtf.gz"
