@@ -11,8 +11,6 @@ How-to guides
    conda-envs
    run-on-cluster
    multiple-workflows
-   troubleshooting
-   migrate-to-v2
 
 .. toctree::
    :maxdepth: 1
@@ -31,12 +29,14 @@ How-to guides
    :caption: Results
 
    downstream/index
-   track-hubs
 
 .. toctree::
    :maxdepth: 1
-   :caption: Contributing
+   :caption: Other
 
+   track-hubs
+   troubleshooting
+   migrate-to-v2
    contributing/run-tests
    contributing/update-environments
    contributing/build-docs

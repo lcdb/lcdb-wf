@@ -6,8 +6,10 @@ Write contrasts
 ===============
 
 Contrasts are written in the ``results_*`` chunks of :file:`rnaseq.Rmd`, one
-contrast per chunk, with ``lcdbwf::make_results()``. Delete the example
-chunks and write your own.
+contrast per chunk, with ``lcdbwf::make_results()``. This allows them to be
+independently cached.
+
+Delete the example chunks and write your own.
 
 .. _rules:
 
@@ -23,6 +25,8 @@ For a contrast to be picked up, its chunk must follow these rules
   ``<index>`` is one or more letters or digits without ``_`` (it sets the
   order of contrasts in the output) and ``<name>`` becomes the contrast's
   name.
+
+For example:
 
 .. code-block:: r
 
@@ -56,7 +60,7 @@ rename ``contr_03_x`` to ``contr_1a_x``.
        ``DESeq2::lfcShrink()``.
    * - ``type``
      - Shrinkage type for ``lfcShrink()``: ``"ashr"``, ``"normal"`` or
-       ``"apeglm"``. ``NULL`` skips shrinkage. If omitted, DESeq2's default.
+       ``"apeglm"``. ``NULL`` skips shrinkage. If omitted, use DESeq2's default.
    * - ``lfcThreshold``, ``alpha``, ...
      - Any other argument of ``results()`` or ``lfcShrink()`` is passed to
        whichever accepts it.
@@ -67,9 +71,9 @@ See ``?lcdbwf::make_results`` for the full description.
 
 Specify the comparison
 ----------------------
-
-The examples assume ``design=~group``, where ``group`` has levels ``control``
-and ``treated``.
+Since ``lcdbwf::make_results()`` passes arguments to DESeq2, these examples
+work for DESeq2 in general. The examples assume ``design=~group``, where
+``group`` has levels ``control`` and ``treated``.
 
 **Character vector** (``contrast``): factor name, numerator, denominator. The
 control goes last. Set ``type='ashr'`` for shrinkage, or ``type=NULL`` to
@@ -121,7 +125,7 @@ Fit a model without an intercept in ``dds_list``:
     )
 
 Then ``resultsNames(dds_list$groups)`` is ``groupIA groupIB groupIIA
-groupIIB``, and each contrast is a vector of four weights:
+groupIIB``, and contrasts can be built as vectors of four weights:
 
 .. list-table::
    :header-rows: 1
@@ -147,8 +151,8 @@ groupIIB``, and each contrast is a vector of four weights:
 Use ``type='ashr'`` (or ``NULL``) with numeric contrasts; ``apeglm`` only
 accepts ``coef``.
 
-Report an LRT
--------------
+Use a likelihood ratio test
+---------------------------
 
 For a dds object created with ``test='LRT'``, omit ``contrast`` and ``coef``
 and skip shrinkage:

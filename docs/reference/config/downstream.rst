@@ -268,12 +268,15 @@ not covered here.
      - number
      - ``1``
      - Passed to ``clusterProfiler::enricher()`` and ``clusterProfiler::GSEA()``;
-       filters saved terms, not input genes. Set to ``1`` to disable.
+       filters reported terms, not input genes, by both raw and adjusted
+       p-value. Terms that fail are removed from saved GSEA results, but kept in
+       the ``@result`` slot of saved OR results. Set to ``1`` to disable.
    * - ``qvalueCutoff``
      - number
      - ``1``
      - Passed to ``clusterProfiler::enricher()`` for OR only; ignored by GSEA.
-       Filters saved terms, not input genes. Set to ``1`` to disable.
+       Filters reported terms, not input genes. Terms that fail are kept in the
+       ``@result`` slot of saved results. Set to ``1`` to disable.
    * - ``methods.OR.directions``
      - list of strings
      - ``[up, down, changed]``
@@ -286,6 +289,14 @@ not covered here.
      - Ranking column; defaults to ``stat``, then preserved ``wald_stat``.
        Uses all finite scores, without gene-significance filtering; recorded
        in ``params$ranking_column``. Empty or all-tied rankings are rejected.
+   * - ``methods.GSEA.score_type``
+     - string
+     - ``std``
+     - Which end of the ranking to look for gene sets in: ``std`` (either end),
+       ``pos`` (top only) or ``neg`` (bottom only). Passed to ``fgsea`` as
+       ``scoreType``. Keep ``std`` for signed rankings such as the Wald
+       statistic. Use ``pos`` for unsigned rankings such as the LRT statistic
+       (see :ref:`howto-enrichment-lrt`). Recorded in ``params$score_type``.
    * - ``limit_background_genes``
      - string
      - ``"exclude_zero_in_all"``

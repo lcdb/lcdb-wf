@@ -5,10 +5,10 @@
 Deploy lcdb-wf
 ==============
 
-:file:`deploy.py` uses ``git archive`` to export the files for your workflow
-from a single commit. The result is a plain project directory, without
-:file:`.git`, CI files or documentation. The deployment record
-:file:`.lcdb-wf-deployment.json` identifies the commit so you can
+:file:`deploy.py` puts just the files needed for your workflow into
+a destination directory. The result is a plain project directory, without
+:file:`.git`, CI files or documentation. It includes a  deployment record,
+:file:`.lcdb-wf-deployment.json`, which identifies the commit so you can
 :ref:`compare versions <updating>` later.
 
 Prerequisites
@@ -23,31 +23,43 @@ Deploy a new project
 
 **Option A: Download deployment script** (quickest method)
 
+For the rnaseq flavor:
+
 .. code-block:: bash
 
+    DEST=/path/to/project  # adjust as needed
+
     wget https://raw.githubusercontent.com/lcdb/lcdb-wf/master/deploy.py
+
     python deploy.py \
-      --dest /path/to/project \
+      --dest $DEST \
       --branch master \
       --flavor rnaseq \
       --build-envs
 
-The script makes a temporary bare clone of the GitHub repository and
-removes it after export. Only the selected files go into your project.
+The script makes a temporary bare clone of the GitHub repository and removes it
+after export, so only the needed files go into your project.
+
 
 **Option B: Clone repo first** (use this to run tests)
+
+This is the version used in the tutorials, because for those we did need some
+test scripts from the repo that don't normally get deployed. It clones the full
+repo instead of just downloading the latest :file:`deploy.py`:
 
 .. code-block:: bash
 
    git clone https://github.com/lcdb/lcdb-wf /tmp/lcdb-wf
+
    python /tmp/lcdb-wf/deploy.py \
      --dest /path/to/project \
      --flavor rnaseq \
      --build-envs
 
-The script exports directly from the local clone's committed ``HEAD``,
-without switching branches or making another clone. Uncommitted edits
-are not deployed.
+With this method, the script exports directly from the local clone's committed
+``HEAD``, without switching branches or making another clone. Uncommitted edits
+are not deployed, so if you are making adjustments before deploying, make sure
+they are committed to your local checkout first.
 
 With ``--build-envs``, the conda environments are created in :file:`env` and
 :file:`env-r` in the destination directory, from the :file:`env.yml` and
@@ -62,33 +74,41 @@ If you want to work with the full lcdb-wf history, use a regular
 Compare your project with upstream
 ----------------------------------
 
-You can review upstream fixes without changing any project files or Git
-history. This works even if the project has uncommitted edits or isn't a Git
-repository. Start in the project directory and run the examples in the same
-shell.
+You can review upstream fixes to decide if you want to port any recent updates
+to your own code. This works even if the project has uncommitted edits, or isn't
+a Git repository. Start in the project directory and run the examples in the
+same shell.
 
 See what changed upstream
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Read the original commit from the deployment record and clone lcdb-wf into a
-temporary directory. If you deployed from a fork or a local clone, use a
-repository that contains your original commit instead of the GitHub URL.
+temporary directory. Note: if you deployed from a fork or a *local* clone, use
+a repository that contains your original commit instead of the GitHub URL.
 
 .. code-block:: bash
 
     PROJECT=$PWD
+
+    # Extract the commit deploy.py originally used
     COMMIT=$(python3 -c 'import json; print(json.load(open(".lcdb-wf-deployment.json"))["git"]["commit"])')
+
+    # clone to a temp dir and check out that commit
     REVIEW=$(mktemp -d)
     git clone https://github.com/lcdb/lcdb-wf.git "$REVIEW/latest"
     cd "$REVIEW/latest"
     git switch --detach origin/master
 
+    # Commits since then
     git log --oneline "$COMMIT"..HEAD
+
+    # Changes since then
     git diff --stat "$COMMIT" HEAD
 
-Here ``HEAD`` is the version you're considering. Substitute a release tag
-for ``origin/master`` to review a specific release. The full summary includes
-files not in your deployment. To narrow it down to the RNA-seq Snakefile:
+Here ``HEAD`` is the version you're considering, so by default the latest
+commit on GitHub in the master branch. Substitute a release tag for
+``origin/master`` to review a specific release. The full summary includes files
+not in your deployment. To narrow it down to the RNA-seq Snakefile:
 
 .. code-block:: bash
 
@@ -101,20 +121,37 @@ For a graphical or terminal diff viewer configured in Git, use
 Compare original, local and upstream files
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Use a second working directory in the temporary clone to see the file as it
-was when you deployed. Pick a file present in all three versions.
+Use a second working directory in the temporary clone to see the file as it was
+when you deployed. Pick a file present in all three versions. This uses
+:command:`vimdiff` to show the differences so you can merge in just what you want
+to your own files.
 
 .. code-block:: bash
 
     git worktree add --detach "$REVIEW/original" "$COMMIT"
     LOCAL="$PROJECT/$FILE"
-    vim -R -d "$REVIEW/original/$FILE" "$LOCAL" "$REVIEW/latest/$FILE"
+    vim -d "$REVIEW/original/$FILE" "$LOCAL" "$REVIEW/latest/$FILE"
 
-From left to right: **original**, **your experiment**, **new upstream**.
-Vim opens in read-only mode. Compare each side with the original to see
-which edits are yours and which came from upstream. For a copied workflow
-(:ref:`howto-multiple-workflows`), change only the middle path, e.g.
-``LOCAL="$PROJECT/workflows/mouse-rnaseq/Snakefile"``, then rerun Vim.
+Vim opens the three versions side by side:
+
+- **left**: the original, as it was when you deployed
+- **middle**: your copy, with any edits you've made
+- **right**: the new upstream version
+
+Differences between left and middle are your edits. Differences between left and
+right are upstream changes, which are the ones to consider porting.
+
+To merge, edit only the middle file; the other two are temporary copies.
+
+If you renamed or copied the workflow directory
+(:ref:`howto-multiple-workflows`, say to support multiple side-by-side RNA-seq
+experiments), your file is at a different path than the upstream one. Set
+``LOCAL`` to your file's path and rerun the ``vim`` command above. For example,
+if you copied :file:`workflows/rnaseq` to :file:`workflows/mouse-rnaseq`:
+
+.. code-block:: bash
+
+    LOCAL="$PROJECT/workflows/mouse-rnaseq/Snakefile"
 
 For a text diff of just your edits, compare the original with your local
 file directly. ``--no-index`` works across directories and returns exit
@@ -124,9 +161,8 @@ status 1 when the files differ.
 
     git diff --no-index -- "$REVIEW/original/$FILE" "$LOCAL"
 
-Apply only the changes you want in your project editor. When finished,
-return to the project. The temporary directory printed below contains
-both checkouts and can be discarded:
+When finished, return to the project. The temporary directory printed below
+contains both checkouts and can be discarded:
 
 .. code-block:: bash
 

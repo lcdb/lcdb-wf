@@ -12,15 +12,18 @@ RNA-seq to conveniently fill in the references part of the config.
 This is the easiest way to configure references. There are two ways to use
 these templates:
 
-1. Command-line: Point to the template using ``--configfile`` when calling Snakemake::
+1. Copy-paste (recommended): Copy the contents from a template file into your
+   :file:`config/config.yaml` file. This is better for reproducibility, because
+   the references are recorded with the rest of the project's config and every
+   run uses them.
+
+2. Command-line: Point to the template using ``--configfile`` when calling Snakemake::
 
     snakemake --configfile=../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml ...
 
    This merges the template with your default :file:`config/config.yaml`,
-   creating new or replacing existing keys.
-
-2. Copy-paste: Copy the contents from a template file into your
-   :file:`config/config.yaml` file.
+   creating new or replacing existing keys. It is convenient for trying things
+   out, but you need to give the same argument every time you run the workflow.
 
 Otherwise, see :ref:`reference-config` for customizing the references section.
 
@@ -45,8 +48,10 @@ long as you use the default :file:`config/sampletable.tsv` as your sampletable)
 Use local reference files
 -------------------------
 
-Point ``url`` at the file with a ``file://`` URL. Use three slashes for an
-absolute path:
+Sometimes you need to use custom references that are not available from
+a public URL, or internet access may be disabled from a compute node. In such
+cases, point ``url`` at a local file with a ``file://`` URL. Use three slashes
+for an absolute path:
 
 .. code-block:: yaml
 
@@ -74,7 +79,10 @@ workflows, set the ``references`` key to the same directory in each config:
 File names inside the directory are generic (``genome.fa.gz``,
 ``annotation.gtf.gz``, ``star/``), so use one directory per organism,
 assembly/annotation version, and aligner versions. Pointing two different
-genomes at the same directory overwrites the files.
+genomes at the same directory would overwrite the files.
+
+Be careful with this, since changing references in one workflow would appear as
+changed inputs to another workflow, causing jobs to re-run.
 
 .. seealso::
 

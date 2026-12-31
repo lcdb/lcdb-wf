@@ -75,38 +75,21 @@ To add packages later, install into the environment by path:
     conda install -p ./env snakemake-executor-plugin-slurm
     conda install -p ./env-r r-pheatmap
 
-Use RStudio with the R environment
-----------------------------------
-
-Point RStudio at the R in :file:`env-r` so it sees the same packages:
-
-.. code-block:: bash
-
-    conda activate ./env-r
-    export RSTUDIO_WHICH_R=$(which R)
-
-On macOS you may also need ``launchctl setenv RSTUDIO_WHICH_R $RSTUDIO_WHICH_R``.
-Then start RStudio from that shell.
-
 .. _conda-troubleshooting:
 
 Fix an environment that won't build
 -----------------------------------
 
 The :file:`env.yml` and :file:`env-r.yml` files pin every package to an exact
-version and build string, for example::
+version, for example ``libpng=1.6.37``.
 
-    libpng=1.6.37=hed695b0_2
-    |____| |____| |________|
-     name  version build string
+Occasionally a pinned version is no longer available, or conflicts with
+a newer build of another package. Work through these in order, rebuilding after
+each step:
 
-Occasionally a pinned build is no longer available. Work through these in
-order, rebuilding after each step:
-
-1. Edit the yml file and remove the build string from the failing package
-   (``libpng=1.6.37``).
-2. Remove the version as well (``libpng``).
-3. If several packages fail, build from the loosely pinned requirements
+1. Edit the yml file and remove the version from the failing package
+   (``libpng``).
+2. If several packages fail, build from the loosely pinned requirements
    instead. These pin only where needed, so solving takes longer:
 
    .. code-block:: bash

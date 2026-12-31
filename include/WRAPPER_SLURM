@@ -4,6 +4,13 @@
 #SBATCH --time=12:00:00
 #SBATCH --gres=lscratch:5
 
+# Submit from a workflow directory. Any arguments after the script name are
+# passed to snakemake. For example to add a reference config on top of
+# config/config.yaml:
+#
+#   sbatch ../../include/WRAPPER_SLURM \
+#     --configfile ../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml
+
 # make logdir
 if [[ ! -e logs ]]; then mkdir -p logs; fi
 

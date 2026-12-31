@@ -7,8 +7,8 @@ In some cases, reference files may need to be modified after download. This is
 becoming increasingly rare thanks to updates from providers like Ensembl and
 NCBI, but sometimes files need to be post-processed. For example:
 
-- only a GFF is available, so it needs to be post-processed into GTF format
-- extra chromosomes are included that should be removed
+- sometimes only a GFF is available, so it needs to be post-processed into GTF format
+- removing extra chromosomes
 - renaming chromosomes (e.g. to match UCSC Genome Browser nomenclature)
 - adding transgenic constructs to FASTA and/or GTF
 - removing problematic annotations (like trans-splicing events which some tools have issues with)
@@ -60,6 +60,8 @@ configured:
 
 The end result is a genomic fasta with ERCC spike-ins added and a GTF version
 of Ensembl's GFF file with ERCC spike-ins added as additional annotations.
+The source code is the best guide to how this works; see also
+:doc:`/reference/postprocess-functions`.
 
 .. seealso::
 

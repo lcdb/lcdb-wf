@@ -19,6 +19,23 @@ improvements that have been requested over the years.
   commit SHA, source, requested revision and flavor. See
   :ref:`updating` for Git and Vim commands to compare your project with
   the original deployment and newer upstream versions.
+- When ``collapse_by`` is set, the PCA section of :file:`rnaseq.Rmd` also shows
+  the uncollapsed samples, to check that technical replicates agree.
+- Picard rules now set the Java heap size from the rule's ``mem`` resource, so
+  ``--set-resources`` adjusts both.
+- In the ChIP-seq config, ``peak_calling`` is now a top-level key instead of
+  being nested under ``chipseq``. Configs that still have the ``chipseq`` key
+  stop with an error. See :ref:`ref-config-chipseq`.
+- Bugfix: the ``annotation: mappings:`` options now work as documented.
+  Previously the feature type options also removed attributes, and the
+  attribute options either failed or had no effect. See
+  :ref:`ref-config-mappings`.
+- The track hub scripts can make assembly hubs for references that UCSC doesn't
+  have, using the new ``hub: assembly:`` block in :file:`config/hub_config.yaml`.
+  See :ref:`howto-assembly-hubs`.
+- New ``functional_enrichment: methods: GSEA: score_type`` option for the
+  downstream RNA-seq config, for one-sided GSEA on unsigned rankings such as the
+  LRT statistic. See :ref:`howto-enrichment-lrt`.
 
 
 v1.10.3

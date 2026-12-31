@@ -35,7 +35,7 @@ Example
 :Type: mapping
 :Required: yes (RNA-seq and ChIP-seq)
 
-Source of the genome FASTA. The result is
+Source of the genome FASTA. The result will become
 :file:`{references}/genome.fa.gz`, and all aligner indexes are built from it.
 
 ``genome.url``
@@ -58,11 +58,12 @@ Source of the genome FASTA. The result is
     :Required: no
     :Default: ``null``
 
-    Function(s) to run on the downloaded file(s). With ``null``, the
-    downloaded file is used as-is, so it must already be gzipped; use
-    ``lib.utils.gzipped`` for an uncompressed source. The final file must be
-    gzipped or the rule fails. See :ref:`ref-postprocess-functions` for the
-    syntax and the available functions.
+    Function(s) to run on the downloaded file(s). With ``null``, the downloaded
+    file is used as-is, so it must already be gzipped; use
+    ``lib.utils.gzipped`` as the postprocess function when the source is
+    uncompressed. The final file must be gzipped or the rule fails. See
+    :ref:`ref-postprocess-functions` for the syntax and the available
+    included functions as well as how to write your own..
 
 .. _ref-config-annotation:
 
@@ -72,17 +73,17 @@ Source of the genome FASTA. The result is
 :Type: mapping
 :Required: RNA-seq only (ignored by ChIP-seq)
 
-Source of the GTF annotation. The result is
+Source of the GTF annotation. The result will become
 :file:`{references}/annotation.gtf.gz`. It is used for the STAR index, the
-transcriptome FASTA (and thus the Salmon index), featureCounts, the refFlat
-and BED12 conversions, and the attribute mapping table.
+transcriptome FASTA (and thus the Salmon index), featureCounts, the refFlat and
+BED12 conversions, and the attribute mapping table.
 
 ``annotation.url``
-    Same as ``genome.url``. The final file must be a gzipped GTF (not GFF;
+    Similar to ``genome.url`` but for annotation. The final file must be a gzipped GTF (not GFF;
     use ``lib.utils.gff2gtf`` to convert).
 
 ``annotation.postprocess``
-    Same as ``genome.postprocess``.
+    Similar to ``genome.postprocess`` but for annotation.
 
 .. _ref-config-mappings:
 
@@ -94,7 +95,7 @@ and BED12 conversions, and the attribute mapping table.
     Options for building :file:`{references}/annotation.mapping.tsv.gz`, a TSV
     with one column per GTF attribute (``gene_id``, ``gene_name``, ...) plus
     ``__featuretype__``, and one row per unique combination of attributes.
-    The keys are passed to ``lib.utils.mappings_tsv()``:
+    The keys configured here are passed to ``lib.utils.mappings_tsv()``:
 
     .. list-table::
        :header-rows: 1
@@ -118,15 +119,19 @@ and BED12 conversions, and the attribute mapping table.
          - Don't write these attributes. Can't be used together with
            ``include_attributes``.
 
-    .. warning::
+    ``__featuretype__`` is always written. Rows that are identical after
+    removing attributes are collapsed. An attribute listed in
+    ``include_attributes`` that isn't in the GTF gives an empty column.
 
-       Currently only the default (no ``mappings`` key) works as described.
-       ``include_featuretypes`` and ``exclude_featuretypes`` also remove
-       attributes whose *name* matches a feature type, so
-       ``include_featuretypes: [gene]`` gives a table with only
-       ``__featuretype__``. ``include_attributes`` fails with
-       ``ValueError: dict contains fields not in fieldnames``, and
-       ``exclude_attributes`` has no effect.
+    For example, to get a smaller table with one row per transcript:
+
+    .. code-block:: yaml
+
+        annotation:
+          url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.primary_assembly.annotation.gtf.gz"
+          mappings:
+            include_featuretypes: [transcript]
+            include_attributes: [gene_id, gene_name, transcript_id]
 
 .. _ref-config-references-key:
 

@@ -32,11 +32,12 @@ Change a tool's arguments
                        "cutadapt "
                        "-o {output[0]} "
                        "-j {threads} "
-                       "-u 5 "
+                       "-u 5 "  # add this
                        ...
                    )
 
-   Keep the trailing space inside each string; the strings are concatenated.
+   Keep the trailing space inside each string; remember the
+   strings are concatenated.
 
 3. Check which jobs will re-run:
 
@@ -59,7 +60,18 @@ editing:
 
 .. code-block:: bash
 
-    snakemake --set-resources star:mem=48g star:runtime=4h --set-threads star=16
+    snakemake \
+      --set-resources star:mem=48g star:runtime=4h \
+      --set-threads star=16
+
+Or, when using the wrapper to submit to the cluster:
+
+
+.. code-block:: bash
+
+    sbatch ../../include/WRAPPER_SLURM \
+      --set-resources star:mem=48g star:runtime=4h \
+      --set-threads star=16
 
 Picard-based rules (e.g. ``markduplicates``, ``collectrnaseqmetrics``) set
 their Java heap size (``-Xmx``) to ``mem`` minus 2 GB for JVM overhead (or

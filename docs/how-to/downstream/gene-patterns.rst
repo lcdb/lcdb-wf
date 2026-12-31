@@ -8,7 +8,18 @@ Find gene expression patterns
 :file:`workflows/rnaseq/downstream/gene-patterns.Rmd` clusters
 differentially expressed genes by their expression pattern across a factor
 such as time point or dose, using ``DEGreport::degPatterns()``. It's most
-useful for designs with an ordered factor of three or more levels.
+useful for designs with an ordered factor of three or more levels -- especially
+time series.
+
+.. tip::
+
+   To explore the patterns interactively, we recommend `Carnation
+   <https://github.com/NICHD-BSPC/carnation>`_ over the static HTML report. It
+   plots the clusters, shows which genes belong to each one, and lets you track
+   genes of interest across the differential expression, enrichment and pattern
+   results. Follow the steps below to compute the patterns, then open the
+   resulting :file:`combined.Rds` in Carnation
+   (:ref:`howto-downstream-carnation`).
 
 Prerequisites
 -------------
@@ -36,17 +47,18 @@ Steps
           ``coldata_setup`` chunk of :file:`rnaseq.Rmd`).
       * - ``col``
         - ``NULL``
-        - colData column to color lines by, or ``NULL``.
+        - colData column to color lines by, or ``NULL`` to not differentiate by any column
       * - ``minc``
         - ``15``
-        - Clusters with this many genes or fewer aren't shown.
+        - Clusters with this many genes or fewer aren't shown. Helpful to
+          reduce clutter in the plots.
       * - ``lim``
         - ``2000``
         - If more genes are significant, a random sample of this many is
-          clustered. Clustering is slow for large numbers of genes.
+          clustered (since clustering is slow for large numbers of genes).
       * - ``lower.lim``
         - ``10``
-        - Skip clustering if fewer genes are significant.
+        - Skip clustering if fewer than this many genes are significant.
       * - ``cutoff``
         - ``0.5``
         - Clusters more correlated than this are merged.
@@ -95,6 +107,7 @@ Output
 
 .. seealso::
 
+  - :doc:`/how-to/downstream/carnation`
   - :doc:`/how-to/downstream/functional-enrichment`
   - :doc:`/reference/config/downstream`
   - :doc:`/explanation/rnaseq-downstream`

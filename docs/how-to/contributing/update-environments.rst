@@ -40,15 +40,13 @@ To add, remove or update a package:
    the workflow runs and :file:`run_downstream_test.sh`, not just the unit
    tests.
 
-4. When everything passes, export the environments:
+4. When everything passes, export the environments with no build strings and
+   excluding the ``name:`` and ``path:`` lines:
 
    .. code-block:: bash
 
-       conda env export -p ./env > env.yml
-       conda env export -p ./env-r > env-r.yml
-
-   The committed files have no ``name:`` or ``prefix:`` lines; delete the
-   ones ``conda env export`` adds, since they are specific to your machine.
+       conda env export -p ./env --no-builds | grep -Ev "^name:|^prefix:" > env.yml
+       conda env export -p ./env-r --no-builds | grep -Ev "^name:|^prefix:" > env-r.yml
 
 5. Commit the requirements and yml files together. CircleCI notices that the
    yml files changed, rebuilds its cached environments from them and runs the

@@ -17,6 +17,21 @@ the merged label. This is mostly only important for when you have technical
 replicates -- samples that share a merged label are technical replicates and
 are merged first (see :doc:`technical-replicates`).
 
+For example, with this sample table:
+
+.. code-block:: text
+
+  samplename  merged_label  antibody  orig_filename
+  ip1-run1    ip1           gaf       /data/run1/ip1.fq.gz
+  ip1-run2    ip1           gaf       /data/run2/ip1.fq.gz
+  ip2                       gaf       /data/run1/ip2.fq.gz
+  input1                    input     /data/run1/input1.fq.gz
+  input2                    input     /data/run1/input2.fq.gz
+
+the labels available for ``ip`` and ``control`` are ``ip1`` (``ip1-run1`` and
+``ip1-run2`` merged), ``ip2``, ``input1``, and ``input2``. These two runs call
+peaks on ``ip1`` using ``input1`` as the control:
+
 .. code-block:: yaml
 
   peak_calling:
@@ -93,15 +108,6 @@ Example control-free SEACR entry under ``peak_calling``:
       threshold: 0.01
 
 Check the tool's own documentation for the full option list.
-
-Check a run without executing it
---------------------------------
-
-From the workflow directory, ask Snakemake for just that run's peaks:
-
-.. code-block:: bash
-
-  snakemake -n data/chipseq_peaks/macs/ip1-macs/peaks.bed
 
 .. seealso::
 

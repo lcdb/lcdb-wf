@@ -38,14 +38,7 @@ To build into ``docs/_build/html``:
 .. code-block:: bash
 
    cd docs
-   make html SPHINXBUILD=env-docs/bin/sphinx-build
-
-To check the docs without touching ``docs/_build``, build into ``/tmp``:
-
-.. code-block:: bash
-
-   cd docs
-   env-docs/bin/sphinx-build -b html -d /tmp/lcdbdocs-dt . /tmp/lcdbdocs-html
+   make html
 
 Check for warnings
 ------------------
@@ -57,26 +50,25 @@ and ``-n`` (nitpicky) warns about every reference that can't be resolved:
 .. code-block:: bash
 
    cd docs
-   env-docs/bin/sphinx-build -W --keep-going -n -b html \
-       -d /tmp/lcdbdocs-dt . /tmp/lcdbdocs-html
+   make clean html SPHINXOPTS="-W -E --keep-going"
 
-The build should finish with no warnings. Use ``-E`` to force a full rebuild if
-you suspect stale results from a previous build.
+The build should finish with no warnings.
 
 The docs are built on CircleCI by ``ci/build-docs.sh`` (the ``build-docs``
 job in ``.circleci/config.yml``), which uses a ``docs`` conda environment
 created from the same ``docs/docs-requirements.txt``. Pushes to ``master``
-publish the HTML to the ``gh-pages`` branch.
+publish the HTML to the ``gh-pages`` branch, which shows up on
+https://lcdb.github.io/lcdb-wf.
 
 .. _howto-docs-style-guide:
 
 Documentation style guide
 -------------------------
 
-The docs follow the `Diátaxis <https://diataxis.fr/>`_ framework. Each page
-is one of four kinds, and lives in the matching directory. Decide which kind
-a page is before you write it, and don't mix kinds on one page; link to the
-other kinds instead.
+The docs follow the `Diátaxis <https://diataxis.fr/>`_ framework, where each
+page is one of four kinds with different audiences in mind and different levels
+of detail. Best practice is to decide which kind a page is before you write it,
+and don't mix kinds on one page (link to the other kinds instead).
 
 .. list-table::
    :header-rows: 1
@@ -103,7 +95,8 @@ other kinds instead.
        columns, output files, CLI options, environment variables. One entry
        per item with type, required/optional, default, allowed values and a
        one-line description. Reference entries link out to how-tos, not the
-       other way round. Write reference pages by hand (no ``autodoc``).
+       other way round. Write reference pages by hand (no ``autodoc``). These
+       need periodic review as the code changes.
    * - Explanation
      - ``docs/explanation/``
      - Background, design rationale and trade-offs ("why is it like this?").
@@ -118,6 +111,7 @@ Conventions:
 - **Cross-references.** Use ``:ref:`label``` rather than file paths or URLs
   for links within the docs. The strict build catches broken ones.
 - **Headings.** Use ``=`` for the page title, ``-`` for sections and ``~``
-  for subsections. Underlines must be at least as long as the heading text.
+  for subsections. Remember that in ResTructured Text, underlines must be at
+  least as long as the heading text.
 - **Code.** Use ``.. code-block:: <language>`` for commands and file
   contents, and double backticks for inline paths, keys and commands.

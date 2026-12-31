@@ -28,11 +28,15 @@ Bioconductor. From the top of the project:
     conda env create -p ./env-r --file env-r.yml
     conda activate ./env-r
 
-See :ref:`howto-conda-envs` for managing the R environment or using it with
-RStudio, and :ref:`conda-troubleshooting` if installation fails.
+.. seealso::
+
+  See :ref:`howto-conda-envs` for managing the R environment or using it with
+  RStudio, and :ref:`conda-troubleshooting` if installation fails.
 
 2. Configure the analysis
 -------------------------
+
+Move to the downstream directory:
 
 .. code-block:: bash
 
@@ -44,14 +48,14 @@ RStudio, and :ref:`conda-troubleshooting` if installation fails.
     config.yaml  functional-enrichment.Rmd  gene-patterns.Rmd  help_docs.Rmd  rnaseq.Rmd  text.yaml
 
 :file:`rnaseq.Rmd` is the main analysis. :file:`config.yaml` holds its
-settings. Open :file:`config.yaml` in a text editor and make two changes.
+settings. Open :file:`config.yaml` in a text editor and make two changes:
 
-Tell it which organism the genes are from. Find this line in the
-``annotation:`` section:
+1. Tell it which organism the genes are from. Find this line in the
+   ``annotation:`` section:
 
 .. code-block:: yaml
 
-    genus_species: "" # [disable for test]
+    genus_species: ""
 
 and change it to:
 
@@ -59,27 +63,31 @@ and change it to:
 
     genus_species: "Drosophila melanogaster"
 
-Then, to keep this tutorial quick, test only GO Biological Process in the
-functional enrichment. In the ``functional_enrichment: ontologies:`` section,
-put a ``#`` in front of the ``CC``, ``MF``, ``KEGG`` and ``Reactome`` lines so
-only ``BP`` is left:
+2. Then, to keep this tutorial quick, test only GO Biological Process in the
+   functional enrichment. In the ``functional_enrichment: ontologies:``
+   section, put a ``#`` in front of the ``CC``, ``MF``, ``KEGG`` and
+   ``Reactome`` lines so only ``BP`` is left:
 
 .. code-block:: yaml
 
     ontologies:
       # Standard Gene Ontology
       "BP": "GO Biological Process"
-      # "CC": "GO Cellular Component"  # [disable for test]
-      # "MF": "GO Molecular Function"  # [disable for test]
+      # "CC": "GO Cellular Component"
+      # "MF": "GO Molecular Function"
       ...
-      # "KEGG": "KEGG Pathways"  # [disable for test]
+      # "KEGG": "KEGG Pathways"
       ...
-      # "Reactome": "Reactome Pathways" # [disable for test]
+      # "Reactome": "Reactome Pathways"
 
-Save the file. See :ref:`ref-config-downstream-annotation` for annotation
-settings and :ref:`ref-config-downstream-functional-enrichment` for enrichment
-options. For adapting the analysis to your own project, follow
-:ref:`howto-downstream-render`.
+Save the file.
+
+.. seealso::
+
+  - See :ref:`ref-config-downstream-annotation` for annotation settings and
+    :ref:`ref-config-downstream-functional-enrichment` for enrichment options.
+  - For adapting the analysis to your own project, follow
+    :ref:`howto-downstream-render`.
 
 3. Look at the analysis code
 ----------------------------
@@ -119,21 +127,25 @@ Below that are chunks named ``results_01``, ``results_02`` and
     )
 
 These examples were written for this example dataset, so you can render them
-as they are. See :ref:`howto-downstream-contrasts` for the contrast arguments
-and :ref:`exp-rnaseq-downstream` for how the analysis pieces fit together.
+as they are. When running your own data, these sections will likely need extensive editing.
+
+.. seealso::
+
+  - See :ref:`howto-downstream-contrasts` for the contrast arguments
+  - See :ref:`exp-rnaseq-downstream` for how the analysis pieces fit together.
 
 4. Render the report
 --------------------
 
-Render from the :file:`downstream` directory:
+Render from the :file:`downstream` directory; this assumes the R environment
+(:file:`env-r`) is still activated from above.
 
 .. code-block:: bash
 
     Rscript -e "rmarkdown::render('rnaseq.Rmd')"
 
-R prints each chunk as it runs. The first time takes a few minutes, mostly to
-download the annotation into :file:`include/AnnotationHubCache/` at the top of
-the project. It ends with:
+R prints each chunk as it runs. The first time takes a few minutes. It ends
+with:
 
 .. code-block:: text
 
@@ -160,8 +172,10 @@ Open :file:`rnaseq.html` in a web browser. It has:
 - **Exported results:** links to :file:`results/consolidated_results.xlsx`
   (one worksheet per contrast) and to a TSV per contrast.
 
-See :ref:`exp-rnaseq-downstream` for more detail on the report's analysis
-stages and exported objects.
+.. seealso::
+
+  See :ref:`exp-rnaseq-downstream` for more detail on the report's analysis
+  stages and exported objects.
 
 6. Add a contrast
 -----------------
@@ -188,19 +202,22 @@ The chunk name starts with ``results_`` and the variable name starts with
 
     Rscript -e "rmarkdown::render('rnaseq.Rmd')"
 
-This is quicker: the chunks that didn't change are read from
+This is quicker to render, because the chunks that didn't change are read from
 :file:`rnaseq_cache/`. The report now has a fourth tab, "Haltere vs wing, all
 samples", and the summary table a fourth row. Compare it with the "No rep 4"
 contrast to see what leaving out one sample does.
 
-See :ref:`rules` for the chunk naming and caching requirements, and
-:ref:`howto-downstream-clear-cache` if you need to force recomputation.
+.. seealso::
+
+  - See :ref:`rules` for the chunk naming and caching requirements
+  - See :ref:`howto-downstream-clear-cache` if you need to force recomputation.
 
 7. Run functional enrichment
 ----------------------------
 
 :file:`functional-enrichment.Rmd` reads :file:`combined-raw.Rds` and tests the
-up- and down-regulated genes of each contrast for enriched GO terms:
+up- and down-regulated genes of each contrast for enriched GO terms using the
+configured ontologies:
 
 .. code-block:: bash
 
@@ -210,11 +227,18 @@ Open :file:`functional-enrichment.html`. Under *Plots* there is a tab per
 contrast, then per direction (up, down, changed), then per ontology, with a dot
 plot, enrichment map and gene-concept network. The example genome is a small
 part of the fly genome, so some combinations show "No enrichment results";
-that's expected here. See :ref:`howto-downstream-functional-enrichment` for
-supported ontologies, gene selection and troubleshooting empty results.
+that's expected here. 
+
 
 The enrichment results are also added to :file:`combined.Rds`, which you can
 explore interactively in Carnation (:ref:`howto-downstream-carnation`).
+
+.. seealso::
+
+  - See :ref:`howto-downstream-functional-enrichment` for supported ontologies,
+    gene selection and troubleshooting empty results.
+  - See :ref:`howto-downstream-carnation` for how to visualize the results
+    interactively in `Carnation <https://nichd-bspc.github.io/carnation/>`__.
 
 What you've done
 ----------------
@@ -226,15 +250,12 @@ ran functional enrichment on the results.
 Where to go next
 ----------------
 
-- Set up the analysis for your own project: :ref:`howto-downstream-render`.
-- More ways to set up DESeq2 objects and contrasts:
-  :ref:`howto-downstream-dds-list`, :ref:`howto-downstream-contrasts`.
-- Gene pattern clustering for time courses: :ref:`howto-downstream-gene-patterns`.
-- Every config option: :ref:`ref-config-downstream`.
-- How the pieces fit together: :ref:`exp-rnaseq-downstream`.
+- Run the analysis on your own data:
 
-.. seealso::
+  - :ref:`howto-downstream-render`
+  - :ref:`howto-downstream-dds-list`
+  - :ref:`howto-downstream-contrasts`
+  - :ref:`howto-downstream-gene-patterns` (useful for time courses)
 
-  - :doc:`/how-to/downstream/index`
-  - :doc:`/reference/config/downstream`
-  - :doc:`/explanation/rnaseq-downstream`
+- Look up any config option in :ref:`ref-config-downstream`.
+- Learn how the pieces fit together in :ref:`exp-rnaseq-downstream`.

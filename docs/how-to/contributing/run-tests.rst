@@ -5,10 +5,11 @@
 Run the tests
 =============
 
-These are the checks run on `CircleCI <https://circleci.com/gh/lcdb/lcdb-wf>`_
-for every push, and how to run them yourself. Run them in a **full clone** of
-the repository: :file:`deploy.py` doesn't copy :file:`ci/`, :file:`test/` or
-the :file:`run_test.sh` scripts into deployments.
+These are the checks that are run on `CircleCI
+<https://circleci.com/gh/lcdb/lcdb-wf>`_ for every push, and how to run them
+yourself. Run them in a **full clone** of the repository, because
+:file:`deploy.py` doesn't copy :file:`ci/`, :file:`test/` or the
+:file:`run_test.sh` scripts into deployments.
 
 The test data come from `lcdb-test-data
 <https://github.com/lcdb/lcdb-test-data>`_. A full RNA-seq plus ChIP-seq run
@@ -173,32 +174,6 @@ and these ChIP-seq checks:
         --until bed_to_bigbed
 
 The full list is in :file:`.circleci/config.yml`; search for ``run_test.sh``.
-
-Run the complex datasets before a release
------------------------------------------
-
-The "complex" datasets in :file:`test/test_configs/complex-dataset-*` use real
-public data and exercise more corner cases. They need cluster-scale resources,
-so run them through the Slurm wrapper (:ref:`howto-run-on-cluster`) rather than
-locally:
-
-.. code-block:: bash
-
-    # From the top level of the repo
-    conda activate ./env
-    cd workflows/rnaseq
-    sbatch ../../include/WRAPPER_SLURM \
-        --configfile ../../test/test_configs/complex-dataset-rnaseq-config.yaml \
-        --config sampletable=../../test/test_configs/complex-dataset-rnaseq-sampletable.tsv
-
-    cd ../chipseq
-    sbatch ../../include/WRAPPER_SLURM \
-        --configfile ../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml \
-            ../../test/test_configs/complex-dataset-chipseq-config.yaml \
-        --config sampletable=../../test/test_configs/complex-dataset-chipseq-sampletable.tsv
-
-:file:`run_complex_test.sh` in each workflow directory holds the same
-``snakemake`` arguments for running without the wrapper.
 
 Check the docs
 --------------

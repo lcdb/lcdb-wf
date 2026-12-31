@@ -8,7 +8,8 @@ ChIP-seq config
 Config keys read by :file:`workflows/chipseq/Snakefile`, in addition to
 ``sampletable`` (:ref:`ref-config-sampletable-key`) and the references keys
 ``genome`` and ``references`` (:ref:`ref-config-references`). The ChIP-seq
-workflow ignores ``annotation``, ``organism`` and ``stranded``.
+workflow ignores ``annotation``, ``organism`` and ``stranded`` which are for
+RNA-seq.
 
 See also: :ref:`howto-configure-peak-calling`,
 :ref:`ref-outputs-chipseq`.
@@ -86,8 +87,9 @@ Keys of each run:
      - yes
      - IP (or ATAC, or CUT&RUN/CUT&Tag target) samples, given as values of
        the sample table's ``merged_label`` column
-       (:ref:`chipseq-sampletable`), not the sample names in the first column.
-       Multiple values are passed to the peak caller together.
+       (:ref:`chipseq-sampletable`), which if empty defaults to the sample
+       names in the first column. Multiple values are passed to the peak caller
+       together.
    * - ``control``
      - list of strings
      - yes

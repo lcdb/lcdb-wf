@@ -28,15 +28,17 @@ Copy each v1.x :file:`config/sampletable.tsv` into the new workflow's
 - Relative paths in ``orig_filename`` are relative to the workflow directory,
   as before. Check that they still resolve from the new location.
 
-See :ref:`sampletables`.
+.. seealso::
+
+  See :ref:`sampletables` for more on sampletables.
 
 3. Replace the reference configuration
 --------------------------------------
-
-The v1.x ``organism`` / ``references_dir`` / ``aligner: {index, tag}`` /
-``include_references`` keys, and the nested reference configs in
-:file:`include/reference_configs/`, are gone. In v2.0 each workflow config has
-top-level ``genome`` and ``annotation`` entries.
+Reference config has changed quite a bit. The v1.x ``organism``
+/ ``references_dir`` / ``aligner: {index, tag}`` / ``include_references`` keys,
+and the nested reference configs in :file:`include/reference_configs/`, are
+gone. In v2.0 each workflow config has top-level ``genome`` and ``annotation``
+entries.
 
 1. Find the template for your assembly in
    :file:`include/reference_config_templates/` (:ref:`ref-reference-templates`).
@@ -69,18 +71,18 @@ Remove keys that no longer exist, and port the settings you need:
    * - v1.x key
      - v2.0
    * - ``patterns``
-     - Removed (:ref:`decisions-patterns`). Output paths are written in the
-       Snakefiles.
+     - Removed in v2.0 (see :ref:`decisions-patterns`). Output
+       paths are written in the Snakefiles.
    * - ``aligner``, ``rrna``, ``gtf``, ``salmon``, ``kallisto``
-     - Removed. RNA-seq uses STAR and Salmon; ChIP-seq uses Bowtie2. rRNA is
+     - Removed in v2.0. RNA-seq uses STAR and Salmon; ChIP-seq uses Bowtie2. rRNA is
        handled automatically from ``organism``.
    * - ``fastq_screen``
-     - Removed.
+     - Removed in v2.0.
    * - ``merged_bigwigs``
-     - Removed. ChIP-seq makes bigWigs from merged technical replicates
+     - Removed in v2.0. ChIP-seq makes bigWigs from merged technical replicates
        automatically.
    * - ``peaks_dir``
-     - Removed. Peaks are always in :file:`data/chipseq_peaks/`.
+     - Removed in v2.0. Peaks are always in :file:`data/chipseq_peaks/`.
    * - ``stranded`` (RNA-seq)
      - Unchanged, and required (:ref:`ref-config-stranded`).
 
@@ -104,7 +106,8 @@ rules or wrapper arguments in v1.x, make the same changes in the new
 Snakefiles (:ref:`howto-customize-rules`). The ``wrappers/`` directory is gone;
 peak callers are scripts in :file:`scripts/chipseq/`.
 
-Resource requests use strings such as ``mem="8g"`` rather than ``mem_mb=8192``.
+Resource requests use strings such as ``mem="8g"`` rather than ``mem_mb=8192``,
+and the ``autobump()`` functionality has been removed.
 
 6. Dry-run, then run
 --------------------

@@ -1,14 +1,14 @@
 .. _exp-chipseq-workflow:
 
-The ChIP-seq workflow (and other chromatin-associated assays)
-=============================================================
+The ChIP-seq workflow
+=====================
 
 **Sampletable:** :ref:`chipseq-sampletable`
 
 **Config** :ref:`chipseq-config`
 
-This workflow can be used for various bulk Illumina-based sequencing assays related
-to chromatin binding, including ChIP-seq, CUT&RUN, Cut&Tag, and ATAC-seq. You may need
+Despite its name, this workflow isn't only for ChIP-seq. It can be used for various
+bulk Illumina-based assays of chromatin, including CUT&RUN, CUT&Tag, and ATAC-seq. You may need
 to make modifications to specific tool parameters, but the framework is useful for all of them.
 
 This workflow trims raw reads with cutadapt, aligns with bowtie2, and runs peak

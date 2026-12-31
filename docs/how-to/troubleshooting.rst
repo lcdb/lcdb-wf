@@ -16,7 +16,7 @@ Find the log for a failed job
      directory (:ref:`ref-wrapper-slurm`). Search it for ``Error in rule``.
 
    The error block names the rule, its ``log:`` file (if it has one) and, on
-   a cluster, the job ID:
+   a cluster, the job ID (this is listed as the ``external_jobid``:
 
    .. code-block:: text
 
@@ -55,7 +55,8 @@ A Picard job fails immediately
 STAR index or STAR alignment is killed
     Building a STAR index for a mammalian genome needs about 64 GB of RAM.
     Running out of memory on a workstation can make the whole machine
-    unresponsive. Run on a cluster node (:ref:`howto-run-on-cluster`).
+    unresponsive. Run on a cluster node (:ref:`howto-run-on-cluster`) with
+    enough memory.
 
 ``LockException`` / "Directory cannot be locked"
     Another Snakemake is running in this workflow directory, or a previous

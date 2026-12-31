@@ -26,13 +26,14 @@ Steps
 
    - ``annotation: genus_species``: required, e.g. ``"Homo sapiens"``.
    - ``annotation: keytype``: the type of gene ID in your GTF's
-     ``gene_id`` (``ENSEMBL`` for Ensembl/GENCODE).
+     ``gene_id`` (e.g., ``ENSEMBL`` for Ensembl/GENCODE).
    - ``main: strip_dotted_version: TRUE`` if gene IDs have versions
-     (``ENSG00000123456.7``), as in GENCODE.
+     (``ENSG00000123456.7``), which is typically the case for GENCODE
+     annotations.
    - ``plotting: covariates_for_plots``: sample table columns to color the
      PCA and heatmap by.
    - ``main: collapse_by`` if you have technical replicates
-     (:ref:`howto-technical-replicates`).
+     (see :ref:`howto-technical-replicates`).
 
 2. Edit :file:`rnaseq.Rmd`:
 
@@ -58,6 +59,17 @@ Steps
    This writes :file:`rnaseq.html`, :file:`results/`, :file:`combined-raw.Rds`
    and :file:`combined.Rds` (:ref:`ref-outputs-rnaseq`).
 
+   If you want to work interactively with the objects in memory, then with the
+   environment activated, start R and run:
+
+   .. code-block:: r
+
+       # In R
+       rmarkdown::render('rnaseq.Rmd')
+
+   As typical for rendering Rmd files in R, all objects will be available in
+   the global namespace.
+
 4. Optionally, render the follow-on documents. Each reads
    :file:`combined-raw.Rds` and adds its results to it and to
    :file:`combined.Rds`; they can be rendered in either order:
@@ -75,21 +87,31 @@ Steps
 Re-render after changes
 -----------------------
 
-Most chunks are cached (in :file:`rnaseq_cache/`). Re-rendering only re-runs
-chunks whose code, or config sections they depend on, changed. The
-``cache_inputs`` chunk invalidates every cached chunk when any of these change:
-the contents of the sample table; the timestamp of :file:`featurecounts.txt`
-or any Salmon :file:`quant.sf` file, or adding or removing one; ``colData`` as prepared in ``coldata_setup``; or the
-``main``, ``toggle: salmon`` or ``annotation`` config sections. To use count
-files in other locations, edit ``featurecounts_file`` and ``salmon_pattern`` in
-``cache_inputs``.
+Most chunks are cached in :file:`rnaseq_cache/`. When you re-render, a chunk
+re-runs only if its code changed, a config section it uses changed, or a chunk
+it depends on re-ran.
 
-Some changes are not tracked. Delete the cache after changing the contents of a
-per-object ``filename`` in ``dds_list``, the ``lcdbwf`` helper code, or
-annotation databases without a config change.
+Changing any of the following re-runs *all* cached chunks:
 
-To force everything to re-run, for example before producing the final report,
-delete the cache:
+- the contents of the sample table
+- ``colData``, as prepared in the ``coldata_setup`` chunk
+- the ``main``, ``annotation``, or ``toggle: salmon`` sections of the config
+- the count files: the timestamp of :file:`featurecounts.txt` or any Salmon
+  :file:`quant.sf`, or adding or removing one of these files
+
+These are tracked by the ``cache_inputs`` chunk. If your count files are
+somewhere other than the default location, edit ``featurecounts_file`` and
+``salmon_pattern`` there.
+
+Some changes are **not** detected, and you need to delete the cache yourself
+after changing:
+
+- the contents of a file given as a per-object ``filename`` in ``dds_list``
+- the ``lcdbwf`` helper code
+- the annotation databases, if the config did not also change
+
+To delete the cache and re-run everything, **which is also a good idea before
+producing the final report**:
 
 .. code-block:: bash
 
