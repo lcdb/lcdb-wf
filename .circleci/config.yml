@@ -148,6 +148,9 @@ variables:
         # the ./run_test.sh scripts run this
         cp $ORIG/ci/preprocessor.py $DEPLOY/ci/preprocessor.py
 
+        # run_downstream_test.sh also runs this
+        cp $ORIG/ci/apply_config_overrides.R $DEPLOY/ci/apply_config_overrides.R
+
         # Now we can download example data
         cd $DEPLOY
         ci/get-data.py

@@ -112,10 +112,18 @@ Downstream RNA-seq, after the RNA-seq workflow has finished:
     cd workflows/rnaseq
     ./run_downstream_test.sh
 
-This preprocesses the Rmd files and :file:`downstream/config.yaml` into
-:file:`downstream-test/`, renders :file:`rnaseq.Rmd`,
+This preprocesses the Rmd files into :file:`downstream-test/`, writes a test
+version of :file:`downstream/config.yaml` there, renders :file:`rnaseq.Rmd`,
 :file:`functional-enrichment.Rmd` and :file:`gene-patterns.Rmd` in both
 orders, and checks the names of the objects saved in the ``.Rds`` files.
+
+The test config is the default :file:`downstream/config.yaml` with the changes
+in :file:`test/test_configs/downstream_overrides.yaml` applied by
+:file:`ci/apply_config_overrides.R`. To change a setting only for tests, edit the
+overrides file: add the path to the setting (keys joined by ``/``) under ``set``
+to replace its value or under ``delete`` to remove it. A path that isn't in the
+default config is an error, so if you rename or remove a setting there, update
+the overrides too.
 
 ChIP-seq:
 

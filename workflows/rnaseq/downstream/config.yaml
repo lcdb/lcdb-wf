@@ -123,8 +123,7 @@ parallel:
   # `OMP_NUM_THREADS=1` to prevent some R parallelization code from trying to
   # grab all cores on the node, even though you were only allocated a subset by
   # the batch scheduler.
-  # cores: 1 # [enable for test]
-  cores: "SLURM_CPUS_PER_TASK"  # [disable for test]
+  cores: "SLURM_CPUS_PER_TASK"
 
 
 # TOGGLE -----------------------------------------------------------------------
@@ -149,8 +148,7 @@ toggle:
 annotation:
 
   # Specify the genus and species. This will be used to search AnnotationHub.
-  genus_species: "" # [disable for test]
-  # genus_species: "Drosophila melanogaster" # [enable for test]
+  genus_species: ""
 
   # You can optionally manually search AnnotationHub to find a different
   # annotation keys for OrgDb and/or TxDb and use them here to override the
@@ -201,7 +199,7 @@ annotation:
 functional_enrichment:
 
   # Cutoffs for reporting enriched terms (not for filtering input genes). Set
-  # to 1 to report all terms. pvalueCutoff applies to OR and GSEA; qvalueCutoff
+  # to 1 to report all terms. pvalueCutoff applies to OR and GSEA. qvalueCutoff
   # applies to OR only.
   pvalueCutoff: 1
   qvalueCutoff: 1
@@ -209,20 +207,19 @@ functional_enrichment:
   ontologies:
     # Standard Gene Ontology
     "BP": "GO Biological Process"
-    "CC": "GO Cellular Component"  # [disable for test]
-    "MF": "GO Molecular Function"  # [disable for test]
+    "CC": "GO Cellular Component"
+    "MF": "GO Molecular Function"
 
     # KEGG pathway analysis
-    "KEGG": "KEGG Pathways"  # [disable for test]
+    "KEGG": "KEGG Pathways"
 
-    # Reactome pathway analysis. Uses the reactome.db package, which covers
-    # all Reactome species; pathways are filtered by
-    # annotation$genus_species. Non-human pathways are mostly inferred from
-    # human by orthology.
-    "Reactome": "Reactome Pathways" # [disable for test]
+    # Reactome pathway analysis. Uses the reactome.db package, which covers all
+    # Reactome species. Pathways are filtered by annotation$genus_species. Note
+    # that non-human pathways are mostly inferred from human by orthology.
+    "Reactome": "Reactome Pathways"
 
     ## MSigDB (compiled for human, but orthologs are available which may be of
-    ## questionable utility for other organisms).  To see what's available, use
+    ## questionable utility for other organisms). To see what's available, use
     ## lcdbwf::available_msigdb_keys() and cross-reference with
     ## https://www.gsea-msigdb.org/gsea/msigdb/collections.jsp
     #"C2_CGP": "MSigDB chemical and genetic perturbations"
@@ -242,19 +239,20 @@ functional_enrichment:
   methods:
     OR:
       directions: ["up", "down", "changed"]
-    GSEA: # [disable for test]
+    GSEA:
       # Results column used to rank genes. null uses stat, or wald_stat if
       # stat is absent (e.g., removed by shrinkage).
-      ranking_column: null  # [disable for test]
+      ranking_column: null
       # std: find gene sets at either end of the ranking. pos: only the top; use
       # for unsigned rankings such as the LRT statistic. neg: only the bottom.
       score_type: std
 
   # This sets the `universe` argument of the `enricher` function to choose an option how to limit
   # background genes. Choose one from the following options:
-  # - exclude_zero_in_all: excludes genes with zero raw count in all samples
-  # - no_filter: disable any filtering. This option will use all available genes in 
-  #     each annotation database. If a user wishes to use custom background genes, 
-  #     use this option with `universe_list` set to a named list of background genes,
-  #     where the list names are identical to those of the result list.
+  # - exclude_zero_in_all: exclude genes with zero raw count in all samples
+  # - no_filter: disable any filtering. This option will use all available genes in
+  #     each annotation database. To use custom background genes,
+  #     use this option and then in the Rmd provide a named list of background
+  #     genes, where the names of the list match those of the `res_list`.
+  #     Manually pass this as `universe` to the enricher() function.
   limit_background_genes: "exclude_zero_in_all"

@@ -19,8 +19,12 @@ done
 echo
 echo "Standard workflow: rnaseq.Rmd -> functional-enrichment.Rmd -> gene-patterns.Rmd"
 
-# This supports test-only settings in the config
-python ../../ci/preprocessor.py downstream/config.yaml > "$TESTDIR/config.yaml"
+# Test-only config settings are in downstream_overrides.yaml, and are applied to
+# the default config here.
+Rscript ../../ci/apply_config_overrides.R \
+    downstream/config.yaml \
+    ../../test/test_configs/downstream_overrides.yaml \
+    "$TESTDIR/config.yaml"
 cp downstream/text.yaml $TESTDIR/text.yaml
 
 # run rnaseq.Rmd

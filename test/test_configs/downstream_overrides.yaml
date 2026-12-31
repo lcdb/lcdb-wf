@@ -1,0 +1,18 @@
+# Test-only changes to workflows/rnaseq/downstream/config.yaml, applied by
+# ci/apply_config_overrides.R when running run_downstream_test.sh.
+#
+# Paths are config keys joined by "/". Every path must already exist in the
+# default config, otherwise the test stops with an error.
+
+# Replace these values
+set:
+  parallel/cores: 1
+  annotation/genus_species: "Drosophila melanogaster"
+
+# Remove these entries, to keep the test fast
+delete:
+  - functional_enrichment/ontologies/CC
+  - functional_enrichment/ontologies/MF
+  - functional_enrichment/ontologies/KEGG
+  - functional_enrichment/ontologies/Reactome
+  - functional_enrichment/methods/GSEA
