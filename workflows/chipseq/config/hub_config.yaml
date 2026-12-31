@@ -5,6 +5,17 @@ hub:
   email: 'dalerr@niddk.nih.gov'
   genome: 'dm6'
 
+  # Only for a reference that UCSC doesn't have: supply the genome sequence as
+  # a 2bit file to make an assembly hub. `genome` above is then a name of your
+  # choice. Anything besides twobit_file is passed to trackhub.Assembly().
+  #
+  # assembly:
+  #   twobit_file: references/genome.2bit
+  #   organism: My organism
+  #   scientificName: Genus species
+  #   description: My custom assembly
+  #   defaultPos: chr1:1-100000
+
 upload:
   host: localhost   # helix.nih.gov
   user: username

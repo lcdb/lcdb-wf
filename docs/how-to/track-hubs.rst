@@ -28,7 +28,8 @@ Steps
    - ``hub``: ``name`` (no spaces), ``short_label``, ``long_label``,
      ``email`` and the UCSC assembly name as ``genome`` (e.g. ``hg38``,
      ``mm39``, ``dm6``). The assembly must match the reference the reads
-     were aligned to.
+     were aligned to. For a reference that isn't a standard UCSC assembly, see
+     :ref:`howto-assembly-hubs`.
    - ``subgroups: columns``: sample table columns to use as composite track
      dimensions (e.g. ``group`` for RNA-seq, ``antibody`` for ChIP-seq).
      ``sort_order`` gives the default sort.
@@ -93,6 +94,96 @@ ChIP-seq
     (:file:`data/chipseq_merged/...bigwig`) and a bigBed for each
     peak-calling run (:file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bigbed`).
     Runs with no peaks are skipped.
+
+.. _howto-assembly-hubs:
+
+Custom references
+-----------------
+
+If your reference isn't one of the assemblies in the UCSC Genome Browser, use
+the first of these that fits:
+
+1. **A UCSC assembly plus a few extra sequences** (such as spike-ins or
+   a transgene). Use the UCSC assembly name as ``genome``. The extra sequences
+   can't be displayed, but the rest of the genome can. If you need to see them,
+   make an assembly hub.
+
+2. **An assembly with an NCBI accession.** Look for it in `GenArk
+   <https://hgdownload.soe.ucsc.edu/hubs/>`_, UCSC's collection of ready-made
+   assembly hubs. If it's there, use the full accession as ``genome``, e.g.
+   ``genome: GCF_001984765.1``. If it isn't, you can `ask UCSC to add it
+   <https://genome.ucsc.edu/assemblySearch.html>`_. Check that the chromosome
+   names in your FASTA are ones that the GenArk assembly recognizes.
+
+3. **Anything else.** Make an `assembly hub
+   <https://genome.ucsc.edu/goldenPath/help/assemblyHubHelp.html>`_, which is
+   a track hub that also supplies the genome sequence.
+
+Make an assembly hub
+~~~~~~~~~~~~~~~~~~~~
+
+The track hub scripts make an assembly hub if you give them the genome sequence
+as a 2bit file. Run these steps from the workflow directory.
+
+1. Convert the genome to 2bit format. ``faToTwoBit`` isn't in the main
+   environment, so install it separately:
+
+   .. code-block:: bash
+
+       conda create -n fatotwobit -c conda-forge -c bioconda ucsc-fatotwobit
+       conda activate fatotwobit
+       gunzip -c references/genome.fa.gz > genome.tmp.fa
+       faToTwoBit genome.tmp.fa references/genome.2bit
+       rm genome.tmp.fa
+
+   Use the workflow's own :file:`references/genome.fa.gz` so that the chromosome
+   names match the bigWigs.
+
+2. In :file:`config/hub_config.yaml`, set ``genome`` to a name of your choice
+   that isn't a UCSC assembly name, and add an ``assembly`` block under ``hub``:
+
+   .. code-block:: yaml
+
+       hub:
+         # name, labels and email as usual
+         genome: myGenome1
+         assembly:
+           twobit_file: references/genome.2bit
+           organism: My organism
+           scientificName: Genus species
+           description: My custom assembly
+           defaultPos: chr1:1-100000
+
+   ``defaultPos`` is the region shown when the hub is opened. It must use
+   a chromosome name from your FASTA. Everything except ``twobit_file`` is
+   written to :file:`{name}.genomes.txt` by ``trackhub.Assembly()``.
+
+3. Reactivate the main environment, then run the script and load the hub as
+   described above. The 2bit file is staged and uploaded with the tracks, and the
+   new assembly is available in the browser along with them.
+
+An assembly hub has no gene annotations unless you add them. For RNA-seq, you
+can make a bigBed from the workflow's BED12 file (with the main environment
+active):
+
+.. code-block:: bash
+
+    cut -f1,2 references/genome.fa.fai > genome.chromsizes
+    LC_ALL=C sort -k1,1 -k2,2n references/annotation.bed12 > genes.bed
+    bedToBigBed -type=bed12 genes.bed genome.chromsizes genes.bigbed
+
+and add it to ``supplemental`` in :file:`config/hub_config.yaml` before running
+the track hub script:
+
+.. code-block:: yaml
+
+    supplemental:
+      - name: "genes"
+        short_label: "Genes"
+        long_label: "Gene annotations"
+        tracktype: "bigBed 12"
+        source: "genes.bigbed"
+        visibility: "pack"
 
 .. seealso::
 

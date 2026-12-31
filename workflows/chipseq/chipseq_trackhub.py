@@ -20,6 +20,7 @@ import glob
 from snakemake.utils import update_config
 from trackhub.helpers import sanitize
 from trackhub import CompositeTrack, ViewTrack, SubGroupDefinition, Track, default_hub
+from trackhub import Assembly, GenomesFile, Hub, TrackDb
 from trackhub.helpers import filter_composite_from_subgroups, dimensions_from_subgroups, hex2rgb
 from trackhub.upload import upload_hub, stage_hub
 
@@ -46,13 +47,34 @@ if args.additional_configs:
 
 hub_config = yaml.load(open(args.hub_config), Loader=yaml.FullLoader)
 
-hub, genomes_file, genome, trackdb = default_hub(
-    hub_name=hub_config['hub']['name'],
-    short_label=hub_config['hub']['short_label'],
-    long_label=hub_config['hub']['long_label'],
-    email=hub_config['hub']['email'],
-    genome=hub_config['hub']['genome']
-)
+assembly = hub_config['hub'].get('assembly')
+if assembly:
+    # Assembly hub: the hub supplies its own genome sequence. default_hub() only
+    # supports existing assemblies, so connect the components here.
+    hub = Hub(
+        hub=hub_config['hub']['name'],
+        short_label=hub_config['hub']['short_label'],
+        long_label=hub_config['hub']['long_label'],
+        email=hub_config['hub']['email'],
+    )
+    genomes_file = GenomesFile()
+    genome = Assembly(
+        hub_config['hub']['genome'],
+        twobit_file=assembly.pop('twobit_file'),
+        **assembly
+    )
+    trackdb = TrackDb()
+    hub.add_genomes_file(genomes_file)
+    genomes_file.add_genome(genome)
+    genome.add_trackdb(trackdb)
+else:
+    hub, genomes_file, genome, trackdb = default_hub(
+        hub_name=hub_config['hub']['name'],
+        short_label=hub_config['hub']['short_label'],
+        long_label=hub_config['hub']['long_label'],
+        email=hub_config['hub']['email'],
+        genome=hub_config['hub']['genome']
+    )
 
 # Set up subgroups based on unique values from columns specified in the config
 df = utils.prepare_chipseq_sampletable(config)
