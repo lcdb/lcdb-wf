@@ -10,30 +10,31 @@ are set up this way, see :doc:`/explanation/chipseq-workflow`.
 Define a run
 ------------
 
-Each item in ``chipseq: peak_calling:`` is one run. The ``ip`` and ``control``
-lists contain values from the **merged_label** column of the sample table (not
-the ``samplename`` column). Samples that share a merged label are technical replicates and
+Each item in ``peak_calling:`` is one peak-calling run. The ``ip`` and
+``control`` lists contain values from the **merged_label** column of the sample
+table. If the merged label is empty, the sample name will be copied over to be
+the merged label. This is mostly only important for when you have technical
+replicates -- samples that share a merged label are technical replicates and
 are merged first (see :doc:`technical-replicates`).
 
 .. code-block:: yaml
 
-  chipseq:
-    peak_calling:
-      - label: ip1-macs
-        algorithm: macs
-        ip:
-          - ip1
-        control:
-          - input1
-        extra: '--nomodel --extsize 147 -g dm'
+  peak_calling:
+    - label: ip1-macs
+      algorithm: macs
+      ip:
+        - ip1
+      control:
+        - input1
+      extra: '--nomodel --extsize 147 -g dm'
 
-      - label: ip1-epic2
-        algorithm: epic2
-        ip:
-          - ip1
-        control:
-          - input1
-        extra: ''
+    - label: ip1-epic2
+      algorithm: epic2
+      ip:
+        - ip1
+      control:
+        - input1
+      extra: ''
 
 Output goes to ``data/chipseq_peaks/<algorithm>/<label>/peaks.bed`` (plus a
 ``peaks.bigbed``). Because the algorithm is part of the path, the same
@@ -81,7 +82,7 @@ The ``extra`` string is passed to the caller's command line. Some common uses:
   selects the top 1% of signal blocks. There is no default threshold.
   SEACR ignores ``extra``.
 
-Example control-free SEACR entry under ``chipseq: peak_calling``:
+Example control-free SEACR entry under ``peak_calling``:
 
 .. code-block:: yaml
 

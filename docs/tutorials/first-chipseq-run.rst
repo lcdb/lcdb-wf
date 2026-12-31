@@ -95,7 +95,7 @@ To prepare a table for your own data, follow :ref:`howto-make-sampletable`.
     cat config/config.yaml
 
 Besides the sample table and genome, the config has a list of peak-calling
-runs under ``chipseq: peak_calling:``. Here is the first one:
+runs under ``peak_calling:``. Here is the first one:
 
 .. code-block:: yaml
 

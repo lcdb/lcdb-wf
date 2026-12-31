@@ -8,7 +8,4 @@ annotation:
   url: 'file://data/example_data/dm6.small.gtf'
   postprocess: 'lib.utils.gzipped'
 
-chipseq:
-  peak_calling: []
-
-merged_bigwigs: {}
+peak_calling: []

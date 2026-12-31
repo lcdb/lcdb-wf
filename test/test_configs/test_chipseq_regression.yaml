@@ -8,14 +8,11 @@ annotation:
   url: 'file://data/example_data/dm6.small.gtf'
   postprocess: 'lib.utils.gzipped'
 
-chipseq:
-  peak_calling:
-    - label: Ubx-wing-1
-      algorithm: macs
-      ip:
-        - Ubx-wing-1
-      control:
-        - input-wing-1
-      extra: '--format BAM --gsize dm --nomodel --extsize 147'
-
-merged_bigwigs: {}
+peak_calling:
+  - label: Ubx-wing-1
+    algorithm: macs
+    ip:
+      - Ubx-wing-1
+    control:
+      - input-wing-1
+    extra: '--format BAM --gsize dm --nomodel --extsize 147'

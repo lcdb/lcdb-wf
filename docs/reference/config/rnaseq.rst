@@ -89,7 +89,7 @@ Other keys
 ----------
 
 The RNA-seq workflow also reads ``annotation.mappings``
-(:ref:`ref-config-mappings`). It ignores ``chipseq``.
+(:ref:`ref-config-mappings`). It ignores ``peak_calling``.
 
 .. seealso::
 

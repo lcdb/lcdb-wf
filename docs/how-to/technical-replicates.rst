@@ -74,14 +74,13 @@ peak-calling config, refer to the merged labels (``ip1``, ``ip2``,
 
 .. code-block:: yaml
 
-    chipseq:
-      peak_calling:
-        - label: ip1-macs
-          algorithm: macs
-          ip:
-            - ip1
-          control:
-            - input1
+    peak_calling:
+      - label: ip1-macs
+        algorithm: macs
+        ip:
+          - ip1
+        control:
+          - input1
 
 Per-sample QC for ``ip1-run1`` and ``ip1-run2`` stays in
 :file:`data/chipseq_samples/`; the merged files are in

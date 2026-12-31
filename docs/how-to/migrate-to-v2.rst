@@ -86,6 +86,9 @@ Remove keys that no longer exist, and port the settings you need:
 
 For ChIP-seq peak calling (:ref:`ref-config-chipseq`):
 
+- ``peak_calling`` is now a top-level key instead of being nested under
+  ``chipseq``. Remove the ``chipseq:`` line and unindent what was below it. The
+  workflow stops with an error if the ``chipseq`` key is still there.
 - ``algorithm: macs2`` becomes ``algorithm: macs`` (MACS3 is used).
 - ``spp`` and ``sicer`` are removed; use ``macs``, ``epic2`` or ``seacr``.
 - Algorithm-specific keys such as ``effective_genome_count`` are replaced by

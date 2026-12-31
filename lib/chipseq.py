@@ -6,25 +6,22 @@ Helpers for ChIP-seq.
 
 # Example config for reference
 #  {
-#     'peak_calling': {
-#         [
-#             {
-#                 'label': 'rep1',
-#                 'algorithm': 'macs',
-#                 'input': ['input_1'],
-#                 'ip': ['ip_1'],
-#                 'extra': '--gs dm',
-#             },
-#             {
-#                 'label': 'rep2',
-#                 'algorithm': 'macs',
-#                 'input': ['input_2'],
-#                 'ip': ['ip_2'],
-#                 'extra': '--gs dm',
-#             },
-#
-#         ]
-#     }
+#     'peak_calling': [
+#         {
+#             'label': 'rep1',
+#             'algorithm': 'macs',
+#             'control': ['input_1'],
+#             'ip': ['ip_1'],
+#             'extra': '--gs dm',
+#         },
+#         {
+#             'label': 'rep2',
+#             'algorithm': 'macs',
+#             'control': ['input_2'],
+#             'ip': ['ip_2'],
+#             'extra': '--gs dm',
+#         },
+#     ]
 # }
 #
 # This needs to be expanded out to the following patterns:
@@ -68,13 +65,7 @@ def peak_calling_dict(config, algorithm=None):
     """
     d = {}
 
-    if 'chipseq' not in config:
-        return d
-
-    if config['chipseq'] is None:
-        return d
-
-    peaks_blocks = config['chipseq'].get('peak_calling', [])
+    peaks_blocks = config.get('peak_calling')
     if not peaks_blocks:
         return d
 

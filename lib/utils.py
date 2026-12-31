@@ -792,8 +792,11 @@ def rnaseq_preflight(config, sampletable):
 
 def chipseq_preflight(config, sampletable):
     preflight(config, sampletable)
-    if "peaks" not in config:
-        config["peaks"] = []
+    if "chipseq" in config:
+        raise ConfigurationError(
+            "The 'chipseq' config key is no longer supported. Move 'peak_calling' "
+            "out of 'chipseq' to the top level of the config, and remove 'chipseq'."
+        )
 
 
 def read_sampletable(config):

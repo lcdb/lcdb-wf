@@ -88,15 +88,13 @@ Top-level keys
      - required
      - ignored
      - Library strandedness. See :ref:`ref-config-stranded`.
-   * - ``chipseq``
+   * - ``peak_calling``
      - ignored
      - optional
      - Peak-calling runs. See :ref:`ref-config-chipseq`.
 
-Keys not listed here are ignored. Several files in :file:`test/test_configs/`
-still contain v1.x keys (``patterns``, ``references_dir``, ``aligner``,
-``rrna``, ``gtf``, ``salmon``, ``fastq_screen``, ``merged_bigwigs``,
-``include_references``); the v2.0 workflows don't read them.
+Keys not listed here are ignored. If your config has keys from v1.x, see
+:doc:`/how-to/migrate-to-v2`.
 
 Validation
 ----------
@@ -110,6 +108,8 @@ stop with an error if:
 - (RNA-seq) ``annotation``, ``annotation.url``, ``stranded`` or ``organism`` is
   missing;
 - the sample table mixes single-end and paired-end samples;
+- (ChIP-seq) the config has a ``chipseq`` key, which was used before v2.0 (see
+  :doc:`/how-to/migrate-to-v2`);
 - (ChIP-seq) two peak-calling runs share the same ``label`` *and*
   ``algorithm``.
 

@@ -73,7 +73,7 @@ Paths are relative to :file:`include/reference_config_templates/`.
      - Uncompressed sources, gzipped with ``lib.utils.gzipped``. Used by
        :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.
 
-The templates don't set ``stranded``, ``sampletable`` or ``chipseq``; those
+The templates don't set ``stranded``, ``sampletable`` or ``peak_calling``; those
 come from the workflow's :file:`config/config.yaml` or ``--config``. The
 ChIP-seq workflow ignores ``annotation`` and ``organism``, so any template
 works for it.

@@ -18,47 +18,43 @@ Example
 
 .. code-block:: yaml
 
-    chipseq:
-      peak_calling:
-        - label: gaf-wingdisc-pooled
-          algorithm: macs
-          ip:
-            - gaf-wingdisc-1
-            - gaf-wingdisc-2
-          control:
-            - input-wingdisc-1
-            - input-wingdisc-2
-          extra: '--nomodel --extsize 147'
+    sampletable: "config/sampletable.tsv"
+    genome:
+      url: "https://s3ftp.flybase.org/genomes/Drosophila_melanogaster/dmel_r6.65_FB2025_04/fasta/dmel-all-chromosome-r6.65.fasta.gz"
+    peak_calling:
+      - label: gaf-wingdisc-pooled
+        algorithm: macs
+        ip:
+          - gaf-wingdisc-1
+          - gaf-wingdisc-2
+        control:
+          - input-wingdisc-1
+          - input-wingdisc-2
+        extra: '--nomodel --extsize 147'
 
-        - label: gaf-wingdisc-1
-          algorithm: epic2
-          ip:
-            - gaf-wingdisc-1
-          control:
-            - input-wingdisc-1
+      - label: gaf-wingdisc-1
+        algorithm: epic2
+        ip:
+          - gaf-wingdisc-1
+        control:
+          - input-wingdisc-1
 
-        - label: gaf-wingdisc-pooled-no-control
-          algorithm: epic2
-          ip:
-            - gaf-wingdisc-1
-            - gaf-wingdisc-2
-          control: []
+      - label: gaf-wingdisc-pooled-no-control
+        algorithm: epic2
+        ip:
+          - gaf-wingdisc-1
+          - gaf-wingdisc-2
+        control: []
 
-``chipseq``
------------
+``peak_calling``
+----------------
 
-:Type: mapping or ``null``
-:Required: no
-
-Container for ChIP-seq settings. If it's missing or ``null``, no peaks are
-called; alignment, merging, bigWigs and QC still run.
-
-``chipseq.peak_calling``
-------------------------
-
-:Type: list of mappings
+:Type: list of mappings, or ``null``
 :Required: no
 :Default: ``[]``
+
+If this is missing, empty or ``null``, no peaks are called; alignment, merging,
+bigWigs and QC still run.
 
 One entry per peak-calling run. Each run creates
 :file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bed` and
