@@ -94,7 +94,7 @@ Compare featureCounts and Salmon
 
 Leave ``toggle: salmon: FALSE`` and set ``salmon=TRUE`` on one object. Salmon
 needs a TxDb, which is downloaded from AnnotationHub for
-``annotation: genus_species``:
+``genus_species``:
 
 .. code-block:: r
 

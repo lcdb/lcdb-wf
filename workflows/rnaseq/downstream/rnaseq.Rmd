@@ -102,7 +102,8 @@ knitr::opts_chunk$set(cache.inputs=list(
     coldata=colData,
     main=config$main,
     salmon_toggle=config$toggle$salmon,
-    annotation=config$annotation
+    annotation=config$annotation,
+    genus_species=config$genus_species
 ))
 ```
 

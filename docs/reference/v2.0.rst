@@ -179,7 +179,7 @@ Downstream RNA-seq analysis
   Results diagnostics are now disabled by default.
 
 - The downstream config no longer defaults to Drosophila; set
-  ``annotation: genus_species:`` explicitly for the organism being analyzed.
+  ``genus_species:`` explicitly for the organism being analyzed.
 
 ChIP-seq workflow
 -----------------

@@ -15,7 +15,7 @@ Prerequisites
 
 - :file:`rnaseq.Rmd` has been rendered, so :file:`combined-raw.Rds` exists
   (:ref:`howto-downstream-render`).
-- ``annotation: genus_species`` and ``annotation: keytype`` are set correctly
+- ``genus_species`` and ``annotation: keytype`` are set correctly
   in :file:`config.yaml`.
 - Internet access, the first time for the OrgDb and each time for KEGG (which
   is downloaded from the KEGG API).

@@ -59,22 +59,23 @@ get_txdb <- function(...){get_annotation_db(..., dbtype="TxDb")}
 #' Get the OrgDb for the specified organism, using the cached AnnotationHub.
 #'
 #' @param config List containing the following named items:
-#'  - annotation_genus_species: e.g., "Homo sapiens"
+#'  - genus_species: e.g., "Homo sapiens" (top-level key)
 #'
 #'  - hub_cache: Optional path, relative to the working directory, in which
 #'    to store the downloaded OrgDb database
 #'
 #'  - annotation_key_override: Optional key that if specified overrides
-#'    annotation_genus_species. Use this to be exact about the version of the
+#'    genus_species. Use this to be exact about the version of the
 #'    OrgDb you want to use.
 #'
 #' @return OrgDb object
 get_annotation_db <- function(config, dbtype, genus_species=NULL, orgdb_key_override=NULL, txdb_key_override=NULL, cache=NULL){
 
-    if (missing(genus_species)) genus_species <- config$annotation$genus_species
-    if (is.na(genus_species) || is.null(genus_species) || genus_species == "") {
+    if (missing(genus_species)) genus_species <- config[["genus_species"]]
+    if (!is.character(genus_species) || length(genus_species) != 1L ||
+        is.na(genus_species) || !nzchar(trimws(genus_species))) {
       stop(
-        "Error: No genus/species detected. Please update the annotation -> genus_species entry in config.yaml."
+        "Error: No genus/species detected. Please set the top-level genus_species entry in config.yaml."
       )
     }
     if (missing(cache)) cache <- config$annotation$hub_cache

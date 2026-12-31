@@ -1,7 +1,7 @@
 source('test-functions.R')
-config <- lcdbwf:::load_config('../../../../workflows/rnaseq/downstream/config.yaml')
+config <- load_workflow_test_config()
 # Match the bundled featurecounts.txt fixture; the workflow default is blank.
-config$annotation$genus_species <- 'Drosophila melanogaster'
+config$genus_species <- 'Drosophila melanogaster'
 text <- yaml::yaml.load_file('../../../../workflows/rnaseq/downstream/text.yaml')
 
 # Wrapper function for inherits ggplot

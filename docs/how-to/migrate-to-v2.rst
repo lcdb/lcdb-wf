@@ -125,7 +125,7 @@ Fix any errors from the preflight checks, then run as usual
 
 The downstream R Markdown is no longer rendered by Snakemake; render it
 yourself (:ref:`howto-downstream-render`). In
-:file:`downstream/config.yaml`, set ``annotation: genus_species``
+:file:`downstream/config.yaml`, set ``genus_species``
 explicitly; it no longer defaults to *Drosophila melanogaster*. If you had
 edited :file:`rnaseq.Rmd` in v1.x, copy your ``dds_list`` and ``results_*``
 chunks into the new :file:`rnaseq.Rmd` rather than reusing the old file.

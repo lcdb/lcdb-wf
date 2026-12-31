@@ -374,7 +374,7 @@ enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', 
 
 #' Get the MSigDB data for the organism provided in the config.
 get_msigdb_df <- function(config){
-  x <- msigdbr::msigdbr(config$annotation$genus_species)
+  x <- msigdbr::msigdbr(config$genus_species)
   return(x)
 }
 
@@ -443,7 +443,7 @@ get_go_term2gene_alt <- function(orgdb, keytype){
 #'
 #' @return KEGG-compatible species name
 get_kegg_species <- function(config){
-    species <- config$annotation$genus_species
+    species <- config$genus_species
     species_split <- unlist(strsplit(species, "\\s+"))
     kegg_species <- paste0(tolower(substr(species_split[1],1,1)),
                            substr(species_split[2],1,2))
@@ -638,7 +638,7 @@ get_ontology_list <- function(config){
     if ("Reactome" %in% ontologies){
       # Reactome, from reactome.db which contains all species. Pathway names look
       # like "Homo sapiens: Apoptosis", so use that prefix to filter by species.
-      prefix <- paste0(config$annotation$genus_species, ': ')
+      prefix <- paste0(config$genus_species, ': ')
       term2name <- AnnotationDbi::toTable(reactome.db::reactomePATHID2NAME)
       colnames(term2name) <- c('Reactome', 'Description')
       term2name <- term2name[startsWith(term2name$Description, prefix), ]

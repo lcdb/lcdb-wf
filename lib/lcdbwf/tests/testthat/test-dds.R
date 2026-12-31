@@ -1,4 +1,4 @@
-config <- lcdbwf:::load_config('../../../../workflows/rnaseq/downstream/config.yaml')
+config <- load_workflow_test_config()
 source('test-functions.R')
 
 # --------- Test strip_dotted_version_from_dds() ---------- #

@@ -5,12 +5,32 @@
 #' @return Nested list object containing configuration
 #' 
 #' @details
+#' The top-level genus_species key must be a single non-empty string.
+#' Legacy annotation$genus_species settings should be moved to the top level,
+#' so print a message if this is the case.
+#'
 #' For testing purposes, if the environment variable LCDB_WF_TEST exists then
 #' assume we are running a test and set config$toggle$test to TRUE. This will
 #' override any settings in the config YAML. Otherwise, use what is in the
 #' config, and if not specified in the config then default to FALSE.
 load_config <- function(filename){
   config <- yaml::yaml.load_file(filename)
+
+  if (!is.null(config$annotation$genus_species)) {
+    stop(
+      "Move annotation$genus_species to the top-level genus_species key in ",
+      filename, ".", call.=FALSE
+    )
+  }
+  genus_species <- config[["genus_species"]]
+  if (!is.character(genus_species) || length(genus_species) != 1L ||
+      is.na(genus_species) || !nzchar(trimws(genus_species))) {
+    stop(
+      "The top-level genus_species key in ", filename,
+      " is required and must be a single non-empty string (e.g. \"Homo sapiens\").",
+      call.=FALSE
+    )
+  }
 
   cores <- config$parallel$cores
   if (class(cores) == "character"){

@@ -24,7 +24,7 @@ Steps
 1. Edit :file:`workflows/rnaseq/downstream/config.yaml`
    (:ref:`ref-config-downstream`). At least:
 
-   - ``annotation: genus_species``: required, e.g. ``"Homo sapiens"``.
+   - ``genus_species``: required, e.g. ``"Homo sapiens"``.
    - ``annotation: keytype``: the type of gene ID in your GTF's
      ``gene_id`` (e.g., ``ENSEMBL`` for Ensembl/GENCODE).
    - ``main: strip_dotted_version: TRUE`` if gene IDs have versions

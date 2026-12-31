@@ -1,7 +1,7 @@
 # Used for the %||% operator
 library(rlang)
 
-config <- lcdbwf:::load_config('../../../../workflows/rnaseq/downstream/config.yaml')
+config <- load_workflow_test_config()
 source('test-functions.R')
 
 # Wrapper function for inherits DESeqResults

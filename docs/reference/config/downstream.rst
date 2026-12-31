@@ -14,11 +14,27 @@ directory the Rmd files are rendered from.
 
 Many chunks are cached; a chunk re-runs when the config sections passed to its
 ``config=`` chunk option change. In :file:`rnaseq.Rmd`, changes to ``main``,
-``toggle: salmon`` or ``annotation`` re-run the whole analysis; see
+``toggle: salmon``, ``annotation`` or ``genus_species`` re-run the whole analysis; see
 :ref:`howto-downstream-clear-cache`.
 
 The text shown in the report comes from :file:`downstream/text.yaml`, which is
 not covered here.
+
+.. _ref-config-downstream-genus-species:
+
+``genus_species``
+-----------------
+
+Required top-level string specifying the organism, e.g. ``"Homo sapiens"``. The
+supplied configuration leaves this empty, to avoid mistakenly using the wrong
+organism. So you'll need to manually edit this.. This is used to look up the
+OrgDb (and TxDb) in AnnotationHub and to select KEGG, Reactome and MSigDB data.
+The name must match the AnnotationHub species exactly.
+
+``load_config()`` stops immediately if this key is missing, null, blank or not
+a single string. In configs for older (pre v2.0) versions, move
+``genus_species`` out of the ``annotation`` section to the top level (so no
+indentation).
 
 .. _ref-config-downstream-main:
 
@@ -181,13 +197,6 @@ not covered here.
      - Type
      - Default in file
      - Description
-   * - ``genus_species``
-     - string
-     - ``""``
-     - **Required.** Organism used to look up the OrgDb (and TxDb) in
-       AnnotationHub and to filter Reactome and MSigDB, e.g. ``"Homo
-       sapiens"``. Empty stops with an error. The name must match the
-       AnnotationHub species exactly.
    * - ``orgdb_key_override``
      - string or ``NULL``
      - ``NULL``

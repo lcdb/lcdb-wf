@@ -89,7 +89,7 @@ if(!'degpatterns_list' %in% names(obj)){
 }
 ```
 
-```{r ontology_prep, cache=TRUE, config=list(genus_species=config$annotation$genus_species, keytype=config$annotation$keytype, orgdb_key_override=config$annotation$orgdb_key_override, ontologies=config$functional_enrichment$ontologies, test=config$toggle$test)}
+```{r ontology_prep, cache=TRUE, config=list(genus_species=config$genus_species, keytype=config$annotation$keytype, orgdb_key_override=config$annotation$orgdb_key_override, ontologies=config$functional_enrichment$ontologies, test=config$toggle$test)}
 # Prepare only configured ontologies.
 ontology_list <- lcdbwf:::get_ontology_list(config)
 ```

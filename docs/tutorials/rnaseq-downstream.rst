@@ -50,14 +50,9 @@ Move to the downstream directory:
 :file:`rnaseq.Rmd` is the main analysis. :file:`config.yaml` holds its
 settings. Open :file:`config.yaml` in a text editor and make two changes:
 
-1. Tell it which organism the genes are from. Find this line in the
-   ``annotation:`` section:
-
-.. code-block:: yaml
-
-    genus_species: ""
-
-and change it to:
+1. Tell it which organism the genes are from. Check the top-level
+   ``genus_species`` setting near the top of the file (no indentation)
+   and change it from ``""`` to:
 
 .. code-block:: yaml
 

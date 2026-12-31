@@ -16,6 +16,11 @@
 # depending on that section to be re-run.
 
 
+# ORGANISM ---------------------------------------------------------------------
+# Required: genus and species used for AnnotationHub and functional enrichment.
+genus_species: ""
+
+
 # MAIN -------------------------------------------------------------------------
 # This section configures global options
 main:
@@ -147,9 +152,6 @@ toggle:
 # Configuration specific to annotations and databases
 annotation:
 
-  # Specify the genus and species. This will be used to search AnnotationHub.
-  genus_species: ""
-
   # You can optionally manually search AnnotationHub to find a different
   # annotation keys for OrgDb and/or TxDb and use them here to override the
   # default latest versions.
@@ -214,7 +216,7 @@ functional_enrichment:
     "KEGG": "KEGG Pathways"
 
     # Reactome pathway analysis. Uses the reactome.db package, which covers all
-    # Reactome species. Pathways are filtered by annotation$genus_species. Note
+    # Reactome species. Pathways are filtered by config$genus_species. Note
     # that non-human pathways are mostly inferred from human by orthology.
     "Reactome": "Reactome Pathways"
 

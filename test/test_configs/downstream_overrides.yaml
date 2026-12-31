@@ -7,7 +7,7 @@
 # Replace these values
 set:
   parallel/cores: 1
-  annotation/genus_species: "Drosophila melanogaster"
+  genus_species: "Drosophila melanogaster"
 
 # Remove these entries, to keep the test fast
 delete:
