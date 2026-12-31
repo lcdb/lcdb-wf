@@ -246,6 +246,9 @@ functional_enrichment:
       # Results column used to rank genes. null uses stat, or wald_stat if
       # stat is absent (e.g., removed by shrinkage).
       ranking_column: null  # [disable for test]
+      # std: find gene sets at either end of the ranking. pos: only the top; use
+      # for unsigned rankings such as the LRT statistic. neg: only the bottom.
+      score_type: std
 
   # This sets the `universe` argument of the `enricher` function to choose an option how to limit
   # background genes. Choose one from the following options:

@@ -222,6 +222,68 @@ test_that("direct GSEA supports explicit unsigned LRT rankings and scoreType", {
   expect_true(all(result@result$NES >= 0))
 })
 
+test_that("GSEA score_type is configurable and defaults to std", {
+  fixture <- gsea_fixture()
+  run <- function(score_type) {
+    fixture$config$functional_enrichment$methods$GSEA$score_type <- score_type
+    withr::local_seed(42)
+    run_enricher(fixture$res_list, fixture$ontology_list,
+                 fixture$config, cores=1)$GSEA$contrast$changed$toy
+  }
+  default <- run(NULL)
+  expect_identical(default@params$score_type, "std")
+  expect_true(any(default@result$NES > 0) && any(default@result$NES < 0))
+  pos <- run("pos")
+  expect_identical(pos@params$score_type, "pos")
+  expect_true(all(pos@result$NES >= 0))
+  neg <- run("neg")
+  expect_identical(neg@params$score_type, "neg")
+  expect_true(all(neg@result$NES <= 0))
+})
+
+test_that("OR and GSEA with score_type run together on LRT results", {
+  fixture <- gsea_fixture()
+  res <- fixture$res_list$contrast$res
+  res$stat <- seq(6, 0.1, length.out=nrow(res))
+  res$padj[1:40] <- 0.01
+  res <- DESeq2::DESeqResults(S4Vectors::DataFrame(res))
+  S4Vectors::metadata(res)$test <- "LRT"
+  fixture$res_list$contrast$res <- res
+  fixture$config$functional_enrichment$methods <- list(
+    OR=list(directions="changed"),
+    GSEA=list(ranking_column="stat", score_type="pos"))
+  # This is the background for OR
+  universe <- list(contrast=rownames(res))
+  withr::local_seed(42)
+  result <- run_enricher(fixture$res_list, fixture$ontology_list,
+                         fixture$config, cores=1, universe_list=universe)
+  expect_s4_class(result$OR$contrast$changed$toy, "enrichResult")
+  gsea <- result$GSEA$contrast$changed$toy
+  expect_s4_class(gsea, "gseaResult")
+  expect_identical(gsea@params$score_type, "pos")
+  expect_true(all(gsea@result$NES >= 0))
+})
+
+test_that("the scoreType argument overrides the config", {
+  fixture <- gsea_fixture()
+  fixture$config$functional_enrichment$methods$GSEA$score_type <- "neg"
+  withr::local_seed(42)
+  result <- enrich_test(fixture$res_list$contrast,
+    fixture$ontology_list$term2gene$toy, fixture$ontology_list$term2name$toy,
+    fixture$config, kind="GSEA", scoreType="pos", verbose=FALSE,
+    nPermSimple=1000)
+  expect_identical(result@params$score_type, "pos")
+  expect_true(all(result@result$NES >= 0))
+})
+
+test_that("invalid GSEA score types are rejected", {
+  config <- gsea_fixture()$config
+  for (value in list("positive", c("pos", "neg"), 1, NA_character_, character(0))) {
+    config$functional_enrichment$methods$GSEA$score_type <- value
+    expect_error(gsea_score_type(config), "must be one of")
+  }
+})
+
 test_that("GSEA records fallback and explicitly selected preserved Wald rankings", {
   fixture <- gsea_fixture()
   fixture$res_list$contrast$res$wald_stat <- fixture$res_list$contrast$res$stat

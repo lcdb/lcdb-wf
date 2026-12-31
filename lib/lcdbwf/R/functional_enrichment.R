@@ -236,6 +236,21 @@ gsea_ranked_genes <- function(res, config, column=NULL) {
   sort(genes, decreasing=TRUE)
 }
 
+# Figure out which fgsea score type to use for GSEA. `score_type`
+# provided here wins over the config.
+gsea_score_type <- function(config, score_type=NULL) {
+  if (is.null(score_type)) {
+    score_type <- config$functional_enrichment$methods$GSEA$score_type
+  }
+  if (is.null(score_type)) return("std")
+  if (!is.character(score_type) || length(score_type) != 1L ||
+      !score_type %in% c("std", "pos", "neg")) {
+    stop("GSEA score type (functional_enrichment$methods$GSEA$score_type, ",
+         "or the scoreType argument) must be one of 'std', 'pos' or 'neg'")
+  }
+  score_type
+}
+
 #' All-in-one enrichment function.
 #'
 #' Designed to not require an orgdb, and instead requires dataframes of
@@ -251,9 +266,11 @@ gsea_ranked_genes <- function(res, config, column=NULL) {
 #'   The optional GSEA `ranking_column` is taken from
 #'   `functional_enrichment$methods$GSEA`. If it is NULL, GSEA ranks by
 #'   `stat`, or by the preserved `wald_stat` if `stat` is absent. The column
-#'   used is recorded in the result's `params$ranking_column`. LRT results
-#'   require an explicit ranking column; for an unsigned ranking (such as the
-#'   LRT statistic), pass `scoreType="pos"` through `...`.
+#'   used will be recorded in the result's `params$ranking_column`. LRT results
+#'   require an explicit ranking column. The optional `score_type` in the same
+#'   section is "std" (default), "pos" or "neg"; use "pos" for an unsigned
+#'   ranking where high values are the most interesting, such as the LRT
+#'   statistic. It is recorded in `params$score_type`.
 #' @param direction One of "up", "down", or "changed" (default). Used by OR
 #'   only: Wald results are filtered by alpha and lfc_thresh from the config;
 #'   LRT results allow only "changed" and are filtered by adjusted p-value
@@ -264,11 +281,13 @@ gsea_ranked_genes <- function(res, config, column=NULL) {
 #'   (e.g. TERM2GENE table) will be used as background. Ignored for GSEA.
 #' @param ... Additional arguments are passed on to enricher() for kind="OR" or
 #'   GSEA() for kind="GSEA".
+#' @param scoreType Overrides the GSEA `score_type` in the config if not NULL.
+#'   Ignored for OR.
 #'
 #' @return An enrichResult (OR) or gseaResult (GSEA) object, or NULL if
 #'   clusterProfiler returns no result (e.g. no input genes are in the gene
 #'   sets, or nothing meets significance criteraa).
-enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', kind='OR', universe, ...){
+enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', kind='OR', universe, ..., scoreType=NULL){
 
   if (is.null(config$main$lfc_thresh)){
     lfc_thresh <- 0
@@ -297,18 +316,21 @@ enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', 
   } else if (kind == "GSEA"){
     column <- gsea_ranking_column(res, config)
     genes <- gsea_ranked_genes(res, config, column=column)
+    score_type <- gsea_score_type(config, scoreType)
 
     e <- clusterProfiler::GSEA(
       genes,
       TERM2GENE=TERM2GENE,
       TERM2NAME=TERM2NAME,
       pvalueCutoff=config$functional_enrichment$pvalueCutoff,
+      scoreType=score_type,
       ...
     )
 
-    # Store the ranking column in the results
+    # Store the ranking column and score type in the results
     if (!is.null(e)) {
       e@params$ranking_column <- column
+      e@params$score_type <- score_type
     }
 
   } else {
