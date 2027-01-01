@@ -5,8 +5,9 @@ Reference config templates
 
 :file:`include/reference_config_templates/` has ready-made config files that
 set ``organism``, ``genome`` and ``annotation``
-(:ref:`ref-config-references`). Pass one to Snakemake with ``--configfile``;
-see :ref:`howto-configure-references`.
+(:ref:`ref-config-references`). Add one to a new project with
+``deploy.py --organism`` (:ref:`howto-deploy-organism`), or see
+:ref:`howto-configure-references` for other ways to use them.
 
 Paths are relative to :file:`include/reference_config_templates/`.
 
@@ -57,11 +58,10 @@ Paths are relative to :file:`include/reference_config_templates/`.
      - Schizosaccharomyces pombe
      - ASM294v2, Ensembl Fungi 62
      - Only GFF3 is available, converted with ``lib.utils.gff2gtf``.
-   * - :file:`Eschericia_coli.yaml/ASM584v2.yaml`
+   * - :file:`Escherichia_coli/ASM584v2.yaml`
      - Escherichia coli
      - ASM584v2 (K-12 MG1655), NCBI RefSeq
-     - The directory name is misspelled and ends in ``.yaml``.
-       :file:`K-12_substr.yaml` is an identical copy.
+     - :file:`K-12_substr.yaml` is an identical copy.
    * - :file:`Plodia_interpunctella/ilPloInte3.2.yaml`
      - Plodia interpunctella
      - ilPloInte3.2, NCBI RefSeq

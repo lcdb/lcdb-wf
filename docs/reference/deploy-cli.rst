@@ -11,6 +11,7 @@ and can build the conda environments. See :ref:`howto-deploy`.
 
     python deploy.py --dest DEST [--flavor {full,rnaseq,chipseq}]
                      [--repo REPO] [--branch REF]
+                     [--organism ORGANISM [--reference NAME]]
                      [--build-envs [--additional-main PKG ...]
                                    [--additional-r PKG ...]]
                      [--mismatch-ok] [--verbose]
@@ -21,11 +22,13 @@ How it works
 1. Use a local repository directly, or make a temporary bare clone of a
    remote repository.
 2. Resolve the requested revision to a commit. Check that :file:`deploy.py`
-   matches the script in that commit (see ``--mismatch-ok``).
+   matches the script in that commit (see ``--mismatch-ok``). With
+   ``--organism``, find the matching reference config template in that commit.
 3. Run ``git archive`` with the :ref:`flavor's pathspecs <ref-deploy-cli-flavors>`
    and extract the archive into ``--dest``. No Git history is copied.
-4. Write :file:`.lcdb-wf-deployment.json` (:ref:`ref-deploy-cli-record`).
-5. With ``--build-envs``, build the conda environments.
+4. With ``--organism``, edit the deployed configs (:ref:`ref-deploy-cli-organism`).
+5. Write :file:`.lcdb-wf-deployment.json` (:ref:`ref-deploy-cli-record`).
+6. With ``--build-envs``, build the conda environments.
 
 Options
 -------
@@ -54,6 +57,15 @@ Options
      - Branch, tag or commit to deploy. Branch names take precedence over
        tags. Defaults to the remote's default branch or the local
        repository's current ``HEAD``.
+   * - ``--organism NAME``
+     - none
+     - Genus and species, e.g. ``"Homo sapiens"``, used to fill in the
+       configs. See :ref:`ref-deploy-cli-organism`.
+   * - ``--reference NAME``
+     - none
+     - Which of the organism's reference config templates to use, without
+       ``.yaml`` (e.g. ``GENCODE_M38``). Required if the organism has more than
+       one. Can only be used with ``--organism``.
    * - ``--build-envs``
      - off
      - After deploying, create the conda environments :file:`DEST/env` from
@@ -75,6 +87,32 @@ Options
    * - ``--verbose``
      - off
      - Log Git commands to stderr.
+
+.. _ref-deploy-cli-organism:
+
+Organism
+--------
+
+``--organism`` selects a directory in
+:file:`include/reference_config_templates/` (:ref:`ref-reference-templates`).
+Upper/lower case is ignored, and spaces and underscores are equivalent. It makes
+these changes to the deployed files:
+
+- Adds the contents of the template to the end of
+  :file:`config/config.yaml` for each deployed workflow
+- For the ``rnaseq`` and ``full`` flavors, sets ``genus_species`` in
+  :file:`workflows/rnaseq/downstream/config.yaml`
+  (:ref:`ref-config-downstream-genus-species`)
+
+Other organism-dependent settings are not changed; for example, GENCODE
+annotations typically need ``strip_dotted_version: TRUE``
+(:ref:`howto-downstream-render`).
+
+Symlinked templates like :file:`hg19.yaml` can be used with ``--reference``, but
+don't count as additional templates when deciding if ``--reference`` is
+required.
+
+Without ``--organism``, the configs are deployed unedited.
 
 .. _ref-deploy-cli-flavors:
 
@@ -134,11 +172,15 @@ Each deployment writes :file:`DEST/.lcdb-wf-deployment.json` (read-only, mode
         "ref": "master"
       },
       "flavor": "rnaseq",
+      "organism": "Homo sapiens",
+      "reference": "include/reference_config_templates/Homo_sapiens/GENCODE.yaml",
       "timestamp": "202601011200"
     }
 
 ``commit`` is the full SHA deployed and ``message`` its subject line;
 ``ref`` is ``--branch`` as given (``HEAD`` if not given);
+``organism`` and ``reference`` are the organism and template used to fill in the
+configs (``null`` without ``--organism``);
 ``timestamp`` is the local time of deployment (``YYYYmmddHHMM``).
 Use ``commit`` to :ref:`compare your project with upstream <updating>`.
 
@@ -147,10 +189,11 @@ Exit status
 
 Non-zero if ``--dest`` exists and is not an empty directory, if ``--branch``
 can't be found, if the :file:`deploy.py` being run differs from the deployed
-one (without ``--mismatch-ok``), if both ``--additional-main`` and
+one (without ``--mismatch-ok``), if ``--organism`` or ``--reference`` doesn't
+identify a single template, if both ``--additional-main`` and
 ``LCDBWF_ADDITIONAL_MAIN`` are given, or if Git, archive extraction or conda
-fails. Invalid revisions and script mismatches are checked before extracting
-any files.
+fails. Invalid revisions, script mismatches, organisms and references are
+checked before extracting any files.
 
 .. seealso::
 

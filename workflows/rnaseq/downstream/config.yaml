@@ -17,8 +17,9 @@
 
 
 # ORGANISM ---------------------------------------------------------------------
-# Required: genus and species used for AnnotationHub and functional enrichment.
-genus_species: "Drosophila melanogaster"
+# Required: genus and species used for AnnotationHub and functional enrichment,
+# e.g. "Homo sapiens". Filled in by deploy.py if --organism was used.
+genus_species: ""
 
 
 # MAIN -------------------------------------------------------------------------

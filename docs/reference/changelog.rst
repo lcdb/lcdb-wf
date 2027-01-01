@@ -19,6 +19,11 @@ improvements that have been requested over the years.
   commit SHA, source, requested revision and flavor. See
   :ref:`updating` for Git and Vim commands to compare your project with
   the original deployment and newer upstream versions.
+- New ``deploy.py --organism`` and ``--reference`` options add a reference config
+  template to each workflow's config, and set ``genus_species`` in the
+  downstream RNA-seq config. See :ref:`howto-deploy-organism`.
+- The *E. coli* reference config templates moved from
+  :file:`Eschericia_coli.yaml/` to :file:`Escherichia_coli/`.
 - When ``collapse_by`` is set, the PCA section of :file:`rnaseq.Rmd` also shows
   the uncollapsed samples, to check that technical replicates agree.
 - Picard rules now set the Java heap size from the rule's ``mem`` resource, so

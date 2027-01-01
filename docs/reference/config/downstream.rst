@@ -27,7 +27,8 @@ not covered here.
 
 Required top-level string specifying the organism, e.g. ``"Homo sapiens"``. The
 supplied configuration leaves this empty, to avoid mistakenly using the wrong
-organism. So you'll need to manually edit this.. This is used to look up the
+organism. Set it with ``deploy.py --organism`` (:ref:`howto-deploy-organism`) or
+edit it manually. This is used to look up the
 OrgDb (and TxDb) in AnnotationHub and to select KEGG, Reactome and MSigDB data.
 The name must match the AnnotationHub species exactly.
 

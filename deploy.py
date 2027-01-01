@@ -12,6 +12,7 @@ import datetime
 import json
 import logging
 import os
+import re
 import shlex
 import subprocess as sp
 import sys
@@ -74,6 +75,9 @@ PATHS = {
 PATHS["full"] = PATHS["rnaseq"] + PATHS["chipseq"] + PATHS["full"]
 FLAVORS = ["full", "rnaseq", "chipseq"]
 
+# Contains one directory per organism, like Homo_sapiens/GENCODE.yaml
+TEMPLATES = "include/reference_config_templates"
+
 # ANSI color escape codes
 RED = "\x1b[31m"
 GREEN = "\x1b[32m"
@@ -111,7 +115,7 @@ def git(*args, cwd=None, capture=False, check=True):
     p = sp.run(
         cmds,
         cwd=cwd,
-        universal_newlines=True,
+        text=True,
         stdout=sp.PIPE if capture else None,
         check=check,
     )
@@ -179,7 +183,97 @@ def check_deploy_script(source, sha, mismatch_ok=False):
     )
 
 
-def deployment_json(dest, repo, ref, sha, message, flavor):
+def find_template(source, sha, organism, reference=None):
+    """Return (organism, path) for a reference config template in a commit.
+
+    - The path is relative to the repository root.
+    - Matching ignores case
+    - Spaces and underscores in the organism are equivalent.
+    - If an organism has multiple templates, reference is required to choose
+      between them.
+    """
+    listing = git(
+        "ls-tree",
+        "-r",
+        "--full-tree",
+        sha,
+        "--",
+        TEMPLATES + "/",
+        cwd=source,
+        capture=True,
+    )
+    # {organism: {reference: is_alias}}
+    templates = {}
+    for line in listing.splitlines():
+        entry, path = line.split("\t", 1)
+        parts = Path(path).relative_to(TEMPLATES).parts
+        # Skip files that aren't in an organism directory, like test.yaml
+        if len(parts) == 2 and parts[1].endswith(".yaml"):
+            name = Path(parts[1]).stem
+            # Git stores symlinks with mode 120000
+            is_alias = entry.startswith("120000")
+            templates.setdefault(parts[0], {})[name] = is_alias
+
+    wanted = "_".join(organism.replace("_", " ").split()).lower()
+    matches = [i for i in templates if i.lower() == wanted]
+    if not matches:
+        available = ", ".join(i.replace("_", " ") for i in sorted(templates))
+        raise ValueError(
+            f"No reference config template for organism '{organism}'. "
+            f"Available: {available}. For other organisms, deploy without "
+            "--organism and edit the config files."
+        )
+    directory = matches[0]
+    name = directory.replace("_", " ")
+    references = templates[directory]
+
+    if reference is None:
+        # An alias points to another template so it's not a distinct choice
+        found = [i for i, is_alias in references.items() if not is_alias]
+        problem = f"{name} has multiple references; choose one with --reference."
+    else:
+        found = [i for i in references if i.lower() == reference.lower()]
+        problem = f"No reference '{reference}' for {name}."
+    if len(found) != 1:
+        raise ValueError(f"{problem} Available: {', '.join(sorted(references))}")
+    return name, f"{TEMPLATES}/{directory}/{found[0]}.yaml"
+
+
+def configure_organism(dest, flavor, organism, template):
+    """Add a reference config template and organism to the deployed configs.
+    """
+    # Edit as text to retain comments which would otherwise be lost by parsing
+    # yaml and then writing out. ruamel.yaml could do this but we want to stick
+    # with standard library for this script.
+    reference_config = (dest / template).read_text().strip()
+    for workflow in ("rnaseq", "chipseq"):
+        if flavor not in (workflow, "full"):
+            continue
+        config = dest / "workflows" / workflow / "config/config.yaml"
+        config.write_text(
+            f"{config.read_text().rstrip()}\n\n"
+            f"# References, added by deploy.py from {template}\n"
+            f"{reference_config}\n"
+        )
+        info(f"Added {template} to {config}")
+
+    if flavor in ("rnaseq", "full"):
+        config = dest / "workflows/rnaseq/downstream/config.yaml"
+        text, n = re.subn(
+            r"^genus_species:.*$",
+            f'genus_species: "{organism}"',
+            config.read_text(),
+            flags=re.MULTILINE,
+        )
+        if n != 1:
+            raise ValueError(f"Expected one genus_species line in {config}, found {n}")
+        config.write_text(text)
+        info(f"Set genus_species to {organism} in {config}")
+
+
+def deployment_json(
+    dest, repo, ref, sha, message, flavor, organism=None, template=None
+):
     """Record which repository, commit, and workflow flavor produced this project.
 
     For a remote deployment, repo is the original URL. Keep both the requested
@@ -193,6 +287,8 @@ def deployment_json(dest, repo, ref, sha, message, flavor):
             "ref": ref or "HEAD",
         },
         "flavor": flavor,
+        "organism": organism,
+        "reference": template,
         "timestamp": datetime.datetime.now().strftime("%Y%m%d%H%M"),
     }
     log = dest / ".lcdb-wf-deployment.json"
@@ -201,12 +297,13 @@ def deployment_json(dest, repo, ref, sha, message, flavor):
     info(f"Wrote details of deployment to {log}")
 
 
-def export(repo, ref, flavor, dest, mismatch_ok):
+def export(repo, ref, flavor, dest, mismatch_ok, organism=None, reference=None):
     """Copy the selected workflow files from a Git commit into dest.
 
     Read from a local repository without switching branches, or make a temporary
     clone for a remote URL. Only committed files are included. After extraction,
-    record the commit SHA in .lcdb-wf-deployment.json.
+    fill in the configs if an organism was given, and record the commit SHA in
+    .lcdb-wf-deployment.json.
     """
     # Some HPC clusters backport extraction filters to older Python versions,
     # but error if not
@@ -233,6 +330,9 @@ def export(repo, ref, flavor, dest, mismatch_ok):
 
         sha = resolve_commit(source, ref)
         check_deploy_script(source, sha, mismatch_ok)
+        template = None
+        if organism is not None:
+            organism, template = find_template(source, sha, organism, reference)
         message = git("log", "-1", "--format=%s", sha, cwd=source, capture=True)
 
         # Build the archive in a temporary directory so that if a pathspec
@@ -256,7 +356,9 @@ def export(repo, ref, flavor, dest, mismatch_ok):
             # allows relative links like hg19.yaml -> GENCODE_v19.yaml, but
             # rejects paths and links that would escape the project directory.
             files.extractall(dest, filter="data")
-        deployment_json(dest, repo, ref, sha, message, flavor)
+        if template:
+            configure_organism(dest, flavor, organism, template)
+        deployment_json(dest, repo, ref, sha, message, flavor, organism, template)
 
 
 def build_envs(dest, additional_main=None, additional_r=None):
@@ -308,6 +410,18 @@ def parse_args():
         default branch, or the current HEAD if deploying from a local clone.""",
     )
     ap.add_argument(
+        "--organism",
+        help=f"""Genus and species, for example "Homo sapiens". Adds the
+        matching reference config from {TEMPLATES} to each deployed workflow's
+        config/config.yaml, and sets genus_species in the RNA-seq
+        downstream/config.yaml.""",
+    )
+    ap.add_argument(
+        "--reference",
+        help="""Which reference config to use for --organism, for example
+        GENCODE_M38. Only needed if the organism has more than one.""",
+    )
+    ap.add_argument(
         "--build-envs",
         action="store_true",
         help="""If specified, conda environments with all dependencies will be
@@ -348,6 +462,9 @@ def main():
     )
     dest = args.dest
 
+    if args.reference is not None and args.organism is None:
+        raise ValueError("--reference requires --organism.")
+
     extra = shlex.split(os.getenv("LCDBWF_ADDITIONAL_MAIN", ""))
     if extra and args.additional_main:
         raise ValueError("Unset LCDBWF_ADDITIONAL_MAIN before using --additional-main.")
@@ -357,7 +474,15 @@ def main():
         )
 
     repo = args.repo or parent_repo() or DEFAULT_REPO
-    export(repo, args.branch, args.flavor, dest, args.mismatch_ok)
+    export(
+        repo,
+        args.branch,
+        args.flavor,
+        dest,
+        args.mismatch_ok,
+        organism=args.organism,
+        reference=args.reference,
+    )
 
     if args.build_envs:
         build_envs(

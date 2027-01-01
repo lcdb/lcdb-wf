@@ -167,6 +167,9 @@ variables:
         # run unit tests and doctests for the modules in lib
         pytest --doctest-modules lib
 
+        # test the deploy script
+        pytest test/test_deploy.py
+
         # Ensure that the chunks in rnaseq.Rmd have matching documentation
         # (cd ci && ./ensure_docs.py)
 

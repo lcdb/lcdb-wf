@@ -9,21 +9,34 @@ organisms. These templates provide organism name, genome FASTA URL, and
 annotation GTF URL (for RNA-seq). They can be used for both ChIP-seq and
 RNA-seq to conveniently fill in the references part of the config.
 
-This is the easiest way to configure references. There are two ways to use
+This is the easiest way to configure references. There are three ways to use
 these templates:
 
-1. Copy-paste (recommended): Copy the contents from a template file into your
+1. When deploying (recommended for new projects): use ``deploy.py --organism``
+   to add the template to :file:`config/config.yaml`. See
+   :ref:`howto-deploy-organism`.
+
+2. Copy-paste (for existing projects): Copy the contents from a template file into your
    :file:`config/config.yaml` file. This is better for reproducibility, because
    the references are recorded with the rest of the project's config and every
    run uses them.
 
-2. Command-line: Point to the template using ``--configfile`` when calling Snakemake::
+3. Command-line: Point to the template using ``--configfile`` when calling Snakemake::
 
     snakemake --configfile=../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml ...
 
    This merges the template with your default :file:`config/config.yaml`,
    creating new or replacing existing keys. It is convenient for trying things
    out, but you need to give the same argument every time you run the workflow.
+
+.. warning::
+
+   If :file:`config/config.yaml` already has references, don't use
+   ``--configfile`` to switch to different ones. Snakemake merges nested keys, so
+   settings that are missing from the new template are kept from the old one. For
+   example, using :file:`GENCODE.yaml` on top of :file:`GENCODE_v19.yaml` would
+   still apply the v19 ``postprocess`` filters. Replace the ``organism``,
+   ``genome`` and ``annotation`` sections in :file:`config/config.yaml` instead.
 
 Otherwise, see :ref:`reference-config` for customizing the references section.
 

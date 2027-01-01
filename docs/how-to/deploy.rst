@@ -40,6 +40,9 @@ For the rnaseq flavor:
 The script makes a temporary bare clone of the GitHub repository and removes it
 after export, so only the needed files go into your project.
 
+To also fill in the configs for your organism, see
+:ref:`howto-deploy-organism`.
+
 
 **Option B: Clone repo first** (use this to run tests)
 
@@ -65,6 +68,32 @@ With ``--build-envs``, the conda environments are created in :file:`env` and
 :file:`env-r` in the destination directory, from the :file:`env.yml` and
 :file:`env-r.yml` files (:ref:`howto-conda-envs`). See :ref:`ref-deploy-cli`
 for all options.
+
+.. _howto-deploy-organism:
+
+Fill in the organism
+~~~~~~~~~~~~~~~~~~~~
+
+With either option, add ``--organism`` to fill in the references in each
+workflow's :file:`config/config.yaml` and ``genus_species`` in the RNA-seq
+:file:`downstream/config.yaml`:
+
+.. code-block:: bash
+
+    python deploy.py \
+      --dest /path/to/project \
+      --flavor rnaseq \
+      --organism "Mus musculus" \
+      --reference GENCODE_M38
+
+``--reference`` is only needed for organisms with more than one template
+(currently human and mouse). If you leave it out, the error message lists
+the choices. See :ref:`ref-reference-templates` for what's available. For any
+other organism, deploy without ``--organism`` and see
+:ref:`reference-config`.
+
+Full history
+~~~~~~~~~~~~
 
 If you want to work with the full lcdb-wf history, use a regular
 ``git clone`` instead of deploying.
@@ -135,7 +164,8 @@ to your own files.
 Vim opens the three versions side by side:
 
 - **left**: the original, as it was when you deployed
-- **middle**: your copy, with any edits you've made
+- **middle**: your copy, with any edits you've made (including the config
+  changes from ``--organism``, if you used it)
 - **right**: the new upstream version
 
 Differences between left and middle are your edits. Differences between left and

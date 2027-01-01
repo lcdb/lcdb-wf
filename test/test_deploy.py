@@ -7,8 +7,31 @@ import sys
 import tempfile
 import unittest
 
+import yaml
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'deploy.py'
+
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / 'deploy.py'
+TEMPLATES = 'include/reference_config_templates'
+CONFIGS = {
+    'rnaseq': 'workflows/rnaseq/config/config.yaml',
+    'chipseq': 'workflows/chipseq/config/config.yaml',
+    'downstream': 'workflows/rnaseq/downstream/config.yaml',
+}
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """By default PyYAML silently uses the last of any duplicate keys."""
+
+    def construct_mapping(self, node, deep=False):
+        keys = [self.construct_object(k, deep=True) for k, _ in node.value]
+        if len(keys) != len(set(keys)):
+            raise ValueError(f'duplicate keys: {keys}')
+        return super().construct_mapping(node, deep)
+
+
+def load_yaml(path):
+    return yaml.load(path.read_text(), Loader=UniqueKeyLoader)
 
 
 class DeploymentTests(unittest.TestCase):
@@ -63,6 +86,94 @@ class DeploymentTests(unittest.TestCase):
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result.stderr
+
+    def add_configs(self):
+        """Commit this repository's actual templates and configs to the source."""
+        for name in CONFIGS.values():
+            shutil.copy(REPO / name, self.source / name)
+        # Only the files that could be deployed, not e.g. .DS_Store
+        shutil.copytree(REPO / TEMPLATES, self.source / TEMPLATES, symlinks=True,
+                        ignore=shutil.ignore_patterns('.*'))
+        self.commit(self.source)
+
+    def assert_configured(self, flavor, organism, template):
+        expected = load_yaml(REPO / TEMPLATES / template)
+        self.assertEqual(expected['organism'], organism)
+        for workflow in ('rnaseq', 'chipseq'):
+            config = self.project / CONFIGS[workflow]
+            self.assertEqual(config.exists(), flavor in (workflow, 'full'))
+            if config.exists():
+                original = REPO / CONFIGS[workflow]
+                self.assertTrue(config.read_text().startswith(original.read_text().rstrip()))
+                self.assertEqual(load_yaml(config), {**load_yaml(original), **expected})
+        downstream = self.project / CONFIGS['downstream']
+        self.assertEqual(downstream.exists(), flavor != 'chipseq')
+        if downstream.exists():
+            original = load_yaml(REPO / CONFIGS['downstream'])
+            self.assertEqual(load_yaml(downstream), {**original, 'genus_species': organism})
+        record = json.loads((self.project / '.lcdb-wf-deployment.json').read_text())
+        self.assertEqual(record['organism'], organism)
+        self.assertEqual(record['reference'], f'{TEMPLATES}/{template}')
+
+    def test_organism_by_flavor(self):
+        self.add_configs()
+        for flavor in ('rnaseq', 'chipseq', 'full'):
+            with self.subTest(flavor=flavor):
+                self.project = self.root / flavor
+                # file:// also checks that templates are found in a bare clone
+                self.deploy('--repo', self.source.as_uri(), '--flavor', flavor,
+                            '--organism', 'Danio rerio')
+                self.assert_configured(flavor, 'Danio rerio', 'Danio_rerio/GRCz11.yaml')
+
+    def test_all_templates(self):
+        self.add_configs()
+        templates = sorted((self.source / TEMPLATES).glob('*/*.yaml'))
+        self.assertTrue(templates)
+        for i, template in enumerate(templates):
+            organism = template.parent.name.replace('_', ' ')
+            with self.subTest(template=template):
+                self.project = self.root / f'template{i}'
+                self.deploy('--repo', str(self.source), '--organism', organism,
+                            '--reference', template.stem)
+                self.assert_configured('full', organism,
+                                       template.relative_to(self.source / TEMPLATES))
+
+    def test_organism_matching(self):
+        self.add_configs()
+        for i, (args, organism, template) in enumerate((
+            (['mus_musculus', '--reference', 'gencode_m25'],
+             'Mus musculus', 'Mus_musculus/GENCODE_M25.yaml'),
+            # The alias isn't a separate choice, so --reference isn't needed
+            (['saccharomyces  cerevisiae'],
+             'Saccharomyces cerevisiae', 'Saccharomyces_cerevisiae/S288C.yaml'),
+        )):
+            with self.subTest(args=args):
+                self.project = self.root / f'match{i}'
+                self.deploy('--repo', str(self.source), '--organism', *args)
+                self.assert_configured('full', organism, template)
+
+    def test_invalid_organism_or_reference(self):
+        self.add_configs()
+        for args, message in (
+            (['--organism', 'Homo sapien'], 'Available: Danio rerio'),
+            (['--organism', ''], 'No reference config template'),
+            (['--organism', 'Homo sapiens'], 'Available: GENCODE, GENCODE_v19, GRCh37, hg19'),
+            (['--organism', 'Homo sapiens', '--reference', 'hg18'], "No reference 'hg18'"),
+            (['--reference', 'GENCODE'], '--reference requires --organism'),
+        ):
+            with self.subTest(args=args):
+                log = self.deploy('--repo', str(self.source), *args, success=False)
+                self.assertIn(message, log)
+                self.assertFalse(self.project.exists())
+
+    def test_no_organism_leaves_configs_unedited(self):
+        self.add_configs()
+        self.deploy('--repo', str(self.source))
+        for name in CONFIGS.values():
+            self.assertEqual((self.project / name).read_bytes(), (REPO / name).read_bytes())
+        record = json.loads((self.project / '.lcdb-wf-deployment.json').read_text())
+        self.assertIsNone(record['organism'])
+        self.assertIsNone(record['reference'])
 
     def test_local_export_uses_committed_files(self):
         (self.source / 'env.yml').write_text('uncommitted')
