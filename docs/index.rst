@@ -1,53 +1,70 @@
 lcdb-wf
 =======
 
-``lcdb-wf`` ("LCDB workflows") is a collection of `Snakemake <https://snakemake.readthedocs.io>`_
-workflows for high-throughput sequencing analysis:
+lcdb-wf provides `Snakemake <https://snakemake.readthedocs.io>`_ workflows
+for **bulk RNA-seq** and **ChIP-seq**, including CUT&RUN, CUT&Tag and ATAC-seq.
 
-- **Bulk RNA-seq**: trimming, STAR alignment, featureCounts and Salmon
-  quantification, extensive QC, and R Markdown downstream analysis
-  (differential expression, enrichment, gene patterns) that supports
-  arbitrarily complex experimental designs.
+It is designed to be highly customizable and to support complex experimental
+designs. Customize reference genomes, compare peak callers or fit many models
+to the same RNA-seq data. :ref:`Why use lcdb-wf? <exp-why-lcdb-wf>`
 
-- **ChIP-seq** (and CUT&RUN, CUT&Tag, ATAC-seq): trimming, Bowtie2 alignment,
-  bigWigs, and multiple configurable peak-calling runs per sample.
+Try it out
+----------
 
-- **References**: reference genomes and annotations support arbitrary
-  customization with many model organisms pre-configured.
+Run a small example on a single Linux machine:
 
+- :ref:`tut-first-rnaseq-run`, then :ref:`analyze the counts in R <tut-rnaseq-downstream>`.
+- :ref:`tut-first-chipseq-run`.
 
-Features
---------
+Analyze your own data
+---------------------
 
-For straightforward studies, these workflows work as-is and the upstream
-portions are not substantially different from workflows such as `nf-core/rnaseq
-<https://nf-co.re/rnaseq>`__. But lcdb-wf has been designed to support complex
-experiments requiring customization. For example:
+1. :ref:`Deploy a project <howto-deploy>` and :ref:`make a sample table <howto-make-sampletable>`.
+2. :ref:`Configure references <howto-configure-references>` if you didn't select
+   a template during deployment.
+3. For RNA-seq, :ref:`check library strandedness <howto-determine-strandedness>`.
+   For ChIP-seq, :ref:`configure peak calling <howto-configure-peak-calling>`.
+4. Preview the jobs with ``snakemake -n`` in the workflow directory.
+   If needed, :ref:`run on a cluster <howto-run-on-cluster>`.
 
-- integrative transcriptome and chromatin binding across multiple conditions
-- optimization of peak-calling comparing multiple runs with different
-  parameters
-- handling arbitrary reference patching in a reproducible manner (useful for model organisms)
-- extensive downstream RNA-seq analysis supporing tens of contrasts in multifactor designs
-- UCSC Genome Browser track hubs for visualization
+Workflow shortcuts
+------------------
 
-Each workflow is *deployed* into its own analysis directory, allowing you to
-customize as needed for each project.
+.. list-table::
+   :header-rows: 1
+   :stub-columns: 1
 
-Documentation sections
-----------------------
+   * - Task
+     - RNA-seq
+     - ChIP-seq
+   * - Understand the workflow
+     - :ref:`RNA-seq overview <exp-rnaseq-workflow>`
+     - :ref:`ChIP-seq overview <exp-chipseq-workflow>`
+   * - Look up settings
+     - :ref:`ref-config-rnaseq`
+     - :ref:`ref-config-chipseq`
+   * - Find files
+     - :ref:`ref-outputs-rnaseq`
+     - :ref:`ref-outputs-chipseq`
 
-:doc:`tutorials/index`
-    Guided first runs to get going quickly.
+For :ref:`downstream RNA-seq analysis <howto-downstream-index>`, start with the
+R Markdown reports. To view genome browser tracks from either workflow,
+:ref:`build a UCSC track hub <howto-track-hubs>`.
 
-:doc:`how-to/index`
-    Step-by-step recipes.
+Browse the documentation
+------------------------
 
-:doc:`reference/index`
-    Config keys, sample table columns, outputs, and release notes.
+:ref:`tut-index`
+    Guided first runs with example data.
 
-:doc:`explanation/index`
-    Background, design decisions, and why things work the way they do.
+:ref:`howto-index`
+    Step-by-step recipes
+
+:ref:`ref-index`
+    Config keys, sample table columns, outputs and release notes.
+
+:ref:`exp-index`
+    Workflow design and the reasons behind it.
 
 .. toctree::
    :hidden:

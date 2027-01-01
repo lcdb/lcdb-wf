@@ -3,22 +3,13 @@
 Downstream RNA-seq config
 =========================
 
-:file:`workflows/rnaseq/downstream/config.yaml` configures the R Markdown
-files in :file:`workflows/rnaseq/downstream/` (:file:`rnaseq.Rmd`,
-:file:`functional-enrichment.Rmd`, :file:`gene-patterns.Rmd`). It is loaded
-with ``lcdbwf::load_config()`` and is available in the Rmd files as the nested
-list ``config``, so ``main: sampletable:`` is ``config$main$sampletable``.
+:file:`workflows/rnaseq/downstream/config.yaml` is shared by the
+:ref:`downstream reports <exp-rnaseq-downstream>`. Paths are relative to
+that directory. ``lcdbwf::load_config()`` returns a nested list, so the
+R Markdown files access ``main: sampletable`` as ``config$main$sampletable``.
 
-Relative paths are relative to :file:`workflows/rnaseq/downstream/`, the
-directory the Rmd files are rendered from.
-
-Many chunks are cached; a chunk re-runs when the config sections passed to its
-``config=`` chunk option change. In :file:`rnaseq.Rmd`, changes to ``main``,
-``toggle: salmon``, ``annotation`` or ``genus_species`` re-run the whole analysis; see
-:ref:`howto-downstream-clear-cache`.
-
-The text shown in the report comes from :file:`downstream/text.yaml`, which is
-not covered here.
+See :ref:`how to render the reports <howto-downstream-render>` and
+:ref:`which changes invalidate cached results <howto-downstream-clear-cache>`.
 
 .. _ref-config-downstream-genus-species:
 
@@ -63,9 +54,10 @@ indentation).
    * - ``collapse_by``
      - string or ``NULL``
      - ``NULL``
-     - colData column used to sum counts of technical replicates; samples
-       with the same value are combined. ``NULL`` means no collapsing. When
-       set, the PCA section also shows the uncollapsed samples.
+     - Column of colData used to :ref:`sum counts for technical replicates
+       <howto-techreps-rnaseq>`. Samples with the same value are combined.
+       ``NULL`` means no collapsing. When set, the PCA section also shows
+       the uncollapsed samples.
    * - ``alpha``
      - number
      - ``0.1``
@@ -312,9 +304,9 @@ indentation).
      - Which end of the ranking to look for gene sets in: ``std`` (either end),
        ``pos`` (top only) or ``neg`` (bottom only). Passed to ``fgsea`` as
        ``scoreType``. ``null`` indicates "default", which is determined per
-       contrast. Specifically, ``std`` for Wald and ``pos`` for LRT. Explicit
-       values override these defaults, including for custom rankings (see
-       :ref:`howto-enrichment-lrt`). Recorded in ``params$score_type``.
+       contrast: ``std`` for Wald and ``pos`` for LRT. Explicit values override
+       these defaults, including for custom rankings. Recorded in
+       ``params$score_type``.
    * - ``limit_background_genes``
      - string
      - ``"exclude_zero_in_all"``
@@ -324,14 +316,9 @@ indentation).
        the Rmd to supply your own. Applies only to ``OR``; GSEA uses the
        ranked gene list, not a separate background.
 
-.. note::
-
-   The report includes both Wald and LRT contrasts. LRT enrichment is
-   non-directional by nature since it tests gene sets for evidence of the
-   effect tested by the full-versus-reduced model. See
-   :ref:`howto-enrichment-lrt`.
+See :ref:`example enrichment configurations <howto-enrichment-examples>`
+and :ref:`how to use LRT results <howto-enrichment-lrt>`.
 
 .. seealso::
 
-  - :doc:`/how-to/downstream/index`
-  - :doc:`/explanation/rnaseq-downstream`
+  - :ref:`howto-downstream-index`

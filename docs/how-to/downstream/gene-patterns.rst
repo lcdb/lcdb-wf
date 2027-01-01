@@ -17,9 +17,7 @@ time series.
    <https://github.com/NICHD-BSPC/carnation>`_ over the static HTML report. It
    plots the clusters, shows which genes belong to each one, and lets you track
    genes of interest across the differential expression, enrichment and pattern
-   results. Follow the steps below to compute the patterns, then open the
-   resulting :file:`combined.Rds` in Carnation
-   (:ref:`howto-downstream-carnation`).
+   results.
 
 Prerequisites
 -------------
@@ -94,20 +92,8 @@ Steps
 
        rm -r gene-patterns_cache gene-patterns_files
 
-Output
-------
-
-- :file:`gene-patterns.html`: cluster plots for the union of all contrasts and
-  for each contrast.
-- :file:`final_clusters/`: one text file of gene IDs per cluster, a PDF per
-  contrast, and the results tables (:file:`consolidated_results.xlsx` and
-  one TSV per contrast) with a cluster ID column added.
-- ``degpatterns_list`` added to :file:`combined-raw.Rds` and
-  :file:`combined.Rds`.
-
-.. seealso::
-
-  - :doc:`/how-to/downstream/carnation`
-  - :doc:`/how-to/downstream/functional-enrichment`
-  - :doc:`/reference/config/downstream`
-  - :doc:`/explanation/rnaseq-downstream`
+4. Open :file:`gene-patterns.html` to compare clusters across individual
+   contrasts and their union. For gene lists and tables with cluster IDs,
+   see :ref:`ref-outputs-rnaseq-downstream`. To follow a gene from a cluster
+   back to its differential expression and enrichment results, use
+   :ref:`Carnation <howto-downstream-carnation>`.

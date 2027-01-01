@@ -50,6 +50,8 @@ Per-sample files
 Files marked *temporary* are deleted by Snakemake once nothing else needs
 them.
 
+.. _ref-outputs-chipseq-merged:
+
 Merged files
 ------------
 
@@ -66,18 +68,21 @@ One directory per ``merged_label``:
   ├── {merged_label}.cutadapt.unique.nodups.merged.bam.collectinsertsizemetrics.pdf      # paired-end only
   └── logs/
 
-With one sample, the merged BAM is a symlink to the sample's nodups BAM;
-otherwise the samples are merged and deduplicated again. See
-:ref:`chipseq-sampletable`.
+For a single run, the merged BAM is a symlink to the sample's nodups BAM.
+For multiple runs, ``samtools merge`` combines the deduplicated BAMs and
+Picard ``MarkDuplicates`` removes duplicates again (``REMOVE_DUPLICATES=true``).
+See :ref:`decisions-techreps` for why.
 
 Bigwigs
     ``bamCoverage`` on the merged BAM, with ``--minMappingQuality 20
     --samFlagExclude 1024 --extendReads 300 --normalizeUsing CPM``.
 
+.. _ref-outputs-chipseq-peaks:
+
 Peak calls
 ----------
 
-One directory per peak-calling run:
+One directory per :ref:`peak-calling run <ref-config-peak-calling>`:
 
 .. code-block:: text
 
@@ -121,8 +126,8 @@ and ``plotcorrelation`` computes Spearman correlations. Outputs in
 SRA downloads
 -------------
 
-As for RNA-seq: :file:`original_data/sra_samples/{sample}/` (see
-:ref:`ref-outputs-rnaseq`).
+The :ref:`downloaded FASTQs and log files <ref-outputs-rnaseq-sra>` use
+the same paths as in RNA-seq.
 
 References
 ----------

@@ -93,6 +93,5 @@ The RNA-seq workflow also reads ``annotation.mappings``
 
 .. seealso::
 
-  - :doc:`/how-to/determine-strandedness`
   - :doc:`/how-to/configure-references`
   - :doc:`/explanation/rnaseq-workflow`

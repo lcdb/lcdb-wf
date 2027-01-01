@@ -51,6 +51,8 @@ Change a tool's arguments
 Arguments that apply to only some samples can't be set this way; see
 :ref:`howto-multiple-workflows`.
 
+.. _howto-rule-resources:
+
 Change memory, time or threads
 ------------------------------
 
@@ -94,8 +96,7 @@ Add a rule
      it (``&> {log}``);
    - ``threads:`` and ``resources:`` sized for real data;
    - keep the command in ``shell:`` close to how you'd type it, and use
-     ``params:`` only for values computed from the config or wildcards
-     (:ref:`decisions-params`).
+     ``params:`` only for values computed from the config or wildcards.
 
    .. code-block:: python
 
@@ -127,8 +128,8 @@ Add a rule
    or, if MultiQC understands the output, add it to the ``multiqc`` rule's
    inputs instead so it appears in the report.
 
-3. If the tool isn't in the main environment, install it
-   (:ref:`howto-conda-envs`).
+3. If the tool isn't installed, :ref:`add it to the main environment
+   <howto-conda-add-packages>`.
 
 4. Dry-run (``snakemake -n``) to check the new jobs.
 

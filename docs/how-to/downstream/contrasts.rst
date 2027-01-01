@@ -16,8 +16,8 @@ Delete the example chunks and write your own.
 Chunk rules
 -----------
 
-For a contrast to be picked up, its chunk must follow these rules
-(:ref:`why <assemble_variables>`):
+Follow these conventions so the report can :ref:`cache each contrast
+separately and collect the results automatically <assemble_variables>`:
 
 - the chunk name starts with ``results_``;
 - the chunk has ``cache=TRUE`` and ``dependson='dds_list'``;
@@ -151,11 +151,13 @@ groupIIB``, and contrasts can be built as vectors of four weights:
 Use ``type='ashr'`` (or ``NULL``) with numeric contrasts; ``apeglm`` only
 accepts ``coef``.
 
+.. _howto-contrast-lrt:
+
 Use a likelihood ratio test
 ---------------------------
 
-For a dds object created with ``test='LRT'``, omit ``contrast`` and ``coef``
-and skip shrinkage:
+For a :ref:`model fitted with a likelihood ratio test <howto-dds-lrt>`,
+omit ``contrast`` and ``coef`` and skip shrinkage:
 
 .. code-block:: r
 
@@ -167,9 +169,10 @@ change doesn't describe them. ``make_results()`` sets ``log2FoldChange`` to 0
 for LRT results to avoid misleading values. See the `DESeq2 LRT notes
 <https://bioconductor.org/packages/release/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#i-ran-a-likelihood-ratio-test-but-results-only-gives-me-one-comparison>`_.
 
+For the next step, see :ref:`how to interpret LRT enrichment results
+<howto-enrichment-lrt>`.
+
 .. seealso::
 
-  - :doc:`/how-to/downstream/dds-list`
-  - :doc:`/reference/config/downstream`
-  - :doc:`/explanation/rnaseq-downstream`
-  - :doc:`/tutorials/rnaseq-downstream`
+  - :ref:`ref-config-downstream`
+  - :ref:`tut-rnaseq-downstream`

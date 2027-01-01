@@ -18,6 +18,8 @@ Default targets
 
 and everything needed to make them.
 
+.. _ref-outputs-rnaseq-samples:
+
 Per-sample files
 ----------------
 
@@ -63,7 +65,8 @@ them.
 Bigwigs
     ``bamCoverage`` on the markdups BAM, with ``--minMappingQuality 20
     --smoothLength 10 --normalizeUsing BPM`` and strand filtering set by
-    ``stranded`` (:ref:`ref-config-stranded`).
+    :ref:`ref-config-stranded`. To view the tracks in a genome browser,
+    :ref:`build a UCSC track hub <howto-track-hubs>`.
 
 Aggregated files
 ----------------
@@ -88,6 +91,8 @@ on the markdups BAM, with the GTF's default ``exon`` features and
 MultiQC uses :file:`config/multiqc_config.yaml`. The General Statistics table
 includes the rRNA percentage; Picard's unused rRNA metric is hidden.
 
+.. _ref-outputs-rnaseq-sra:
+
 SRA downloads
 -------------
 
@@ -105,32 +110,45 @@ References
 
 See :ref:`ref-outputs-references`.
 
+.. _ref-outputs-rnaseq-downstream:
+
 Downstream outputs
 ------------------
 
-Rendering the R Markdown files in :file:`downstream/`
-(:ref:`ref-config-downstream`) creates, in :file:`downstream/`:
+:ref:`Rendering the reports <howto-downstream-render>` creates these files
+under :file:`workflows/rnaseq/`:
 
 .. code-block:: text
 
   downstream/
   ├── rnaseq.html                                   # main report
   ├── results/
-  │   └── consolidated_results.xlsx                 # one worksheet per contrast
-  ├── combined-raw.Rds                              # dds_list, res_list, ... (input to the other Rmds)
+  │   ├── consolidated_results.xlsx                 # one worksheet per contrast
+  │   └── {contrast}.tsv                            # one table per contrast
+  ├── combined-raw.Rds                              # analysis objects for R
   ├── combined.Rds                                  # object for Carnation
-  ├── functional-enrichment.html                    # if functional-enrichment.Rmd is rendered
-  ├── gene-patterns.html                            # if gene-patterns.Rmd is rendered
-  ├── final_clusters/                               # from gene-patterns.Rmd
+  ├── functional-enrichment.html                    # optional enrichment report
+  ├── gene-patterns.html                            # optional cluster plots
+  ├── final_clusters/                               # gene lists, PDFs and tables with cluster IDs
   └── *_cache/, *_files/                            # knitr cache and figures
 
-:file:`functional-enrichment.Rmd` and :file:`gene-patterns.Rmd` read
-:file:`combined-raw.Rds` and rewrite it and :file:`combined.Rds` with their
-results added. Open :file:`combined.Rds` in `Carnation
-<https://github.com/NICHD-BSPC/carnation>`__.
+:file:`combined-raw.Rds`
+    The main report saves the fitted models (``dds_list``) and contrast results
+    (``res_list``). :ref:`Functional enrichment <howto-downstream-functional-enrichment>`
+    adds ``enrich_list`` with the full clusterProfiler results.
+    :ref:`Gene patterns <howto-downstream-gene-patterns>` adds ``degpatterns_list``.
+
+:file:`combined.Rds`
+    The same analyses prepared for :ref:`Carnation <howto-downstream-carnation>`.
+    Each optional report updates both RDS files, retaining the other report's
+    results if present.
+
+:file:`final_clusters/`
+    The gene patterns report writes a text file of gene IDs per cluster,
+    a PDF per contrast, and copies of the Excel and TSV results with cluster
+    IDs added.
 
 .. seealso::
 
   - :doc:`/explanation/rnaseq-workflow`
   - :doc:`/tutorials/first-rnaseq-run`
-  - :doc:`/how-to/downstream/render`

@@ -28,10 +28,7 @@ Bioconductor. From the top of the project:
     conda env create -p ./env-r --file env-r.yml
     conda activate ./env-r
 
-.. seealso::
-
-  See :ref:`howto-conda-envs` for managing the R environment or using it with
-  RStudio, and :ref:`conda-troubleshooting` if installation fails.
+If installation fails, see :ref:`conda-troubleshooting`.
 
 2. Configure the analysis
 -------------------------
@@ -77,13 +74,6 @@ settings. Open :file:`config.yaml` in a text editor and make two changes:
 
 Save the file.
 
-.. seealso::
-
-  - See :ref:`ref-config-downstream-annotation` for annotation settings and
-    :ref:`ref-config-downstream-functional-enrichment` for enrichment options.
-  - For adapting the analysis to your own project, follow
-    :ref:`howto-downstream-render`.
-
 3. Look at the analysis code
 ----------------------------
 
@@ -106,8 +96,7 @@ a sample table and a design:
 
 ``main`` uses all six samples; ``no_rep4`` leaves out ``sample4``. There are
 also a ``salmon`` object, using Salmon instead of featureCounts, and an
-``LRT`` object. See :ref:`howto-downstream-dds-list` for defining designs,
-subsetting samples and choosing count sources.
+``LRT`` object.
 
 Below that are chunks named ``results_01``, ``results_02`` and
 ``results_03``. Each makes one contrast from one of those objects:
@@ -123,11 +112,6 @@ Below that are chunks named ``results_01``, ``results_02`` and
 
 These examples were written for this example dataset, so you can render them
 as they are. When running your own data, these sections will likely need extensive editing.
-
-.. seealso::
-
-  - See :ref:`howto-downstream-contrasts` for the contrast arguments
-  - See :ref:`exp-rnaseq-downstream` for how the analysis pieces fit together.
 
 4. Render the report
 --------------------
@@ -167,11 +151,6 @@ Open :file:`rnaseq.html` in a web browser. It has:
 - **Exported results:** links to :file:`results/consolidated_results.xlsx`
   (one worksheet per contrast) and to a TSV per contrast.
 
-.. seealso::
-
-  See :ref:`exp-rnaseq-downstream` for more detail on the report's analysis
-  stages and exported objects.
-
 6. Add a contrast
 -----------------
 
@@ -202,11 +181,6 @@ This is quicker to render, because the chunks that didn't change are read from
 samples", and the summary table a fourth row. Compare it with the "No rep 4"
 contrast to see what leaving out one sample does.
 
-.. seealso::
-
-  - See :ref:`rules` for the chunk naming and caching requirements
-  - See :ref:`howto-downstream-clear-cache` if you need to force recomputation.
-
 7. Run functional enrichment
 ----------------------------
 
@@ -228,13 +202,6 @@ that's expected here.
 The enrichment results are also added to :file:`combined.Rds`, which you can
 explore interactively in Carnation (:ref:`howto-downstream-carnation`).
 
-.. seealso::
-
-  - See :ref:`howto-downstream-functional-enrichment` for supported ontologies,
-    gene selection and troubleshooting empty results.
-  - See :ref:`howto-downstream-carnation` for how to visualize the results
-    interactively in `Carnation <https://nichd-bspc.github.io/carnation/>`__.
-
 What you've done
 ----------------
 
@@ -250,6 +217,7 @@ Where to go next
   - :ref:`howto-downstream-render`
   - :ref:`howto-downstream-dds-list`
   - :ref:`howto-downstream-contrasts`
+  - :ref:`howto-downstream-functional-enrichment`
   - :ref:`howto-downstream-gene-patterns` (useful for time courses)
 
 - Look up any config option in :ref:`ref-config-downstream`.

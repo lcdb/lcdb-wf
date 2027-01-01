@@ -22,38 +22,29 @@ branch, like this:
 
 The profile translates each rule's ``threads:`` and ``resources:`` (such as
 ``mem`` and ``runtime``) into the corresponding cluster arguments, so each job
-is submitted with its own CPU, memory and time request. To change them, see
-:doc:`/how-to/customize-rules`.
+is submitted with its own CPU, memory and time request. You can
+:ref:`adjust the resources for individual rules <howto-rule-resources>`.
 
 :file:`include/WRAPPER_SLURM` passes the profile to Snakemake. The ``#SBATCH``
 lines in the wrapper apply only to the main Snakemake job, not to the jobs it
 submits. If no profile is set, no jobs are submitted and all rules run within
 that one job.
 
-Then submit the job from the workflow directory (e.g.,
-:file:`workflows/rnaseq`). The default config doesn't include a genome, so you
-need to provide one, in one of two ways:
+Submit from the workflow directory (e.g., :file:`workflows/rnaseq`). If
+you've :ref:`configured references <howto-configure-references>` in
+:file:`config/config.yaml`, run:
 
-- **In the config file** (recommended): copy the contents of a reference config
-  template into :file:`config/config.yaml`, as described in
-  :ref:`howto-configure-references`. This is better for reproducibility, because
-  the references are recorded with the rest of the project's config and every run
-  uses them. No extra arguments are needed:
+.. code-block:: bash
 
-  .. code-block:: bash
+    sbatch ../../include/WRAPPER_SLURM
 
-      sbatch ../../include/WRAPPER_SLURM
+Otherwise, pass the reference template on every submission. The wrapper
+forwards arguments after the script name to Snakemake:
 
-- **On the command line**: pass a template with ``--configfile``. You need to
-  give the same argument every time you run the workflow:
+.. code-block:: bash
 
-  .. code-block:: bash
-
-      sbatch ../../include/WRAPPER_SLURM \
-          --configfile ../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml
-
-  Any arguments after the script name are passed to Snakemake, and
-  :file:`config/config.yaml` is still used.
+    sbatch ../../include/WRAPPER_SLURM \
+        --configfile ../../include/reference_config_templates/Homo_sapiens/GENCODE.yaml
 
 For other clusters, see Snakemake's `cluster execution
 <https://snakemake.readthedocs.io/en/stable/executing/cluster.html>`_ and
@@ -62,7 +53,6 @@ For other clusters, see Snakemake's `cluster execution
 
 .. seealso::
 
-  - :doc:`/how-to/configure-references`
   - :doc:`/reference/wrapper-slurm`
   - :doc:`/reference/environment-variables`
   - :doc:`/how-to/troubleshooting`

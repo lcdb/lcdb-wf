@@ -3,9 +3,9 @@
 The ChIP-seq workflow
 =====================
 
-**Sampletable:** :ref:`chipseq-sampletable`
+**Sample table:** :ref:`chipseq-sampletable`
 
-**Config** :ref:`chipseq-config`
+**Config:** :ref:`chipseq-config`
 
 Despite its name, this workflow isn't only for ChIP-seq. It can be used for various
 bulk Illumina-based assays of chromatin, including CUT&RUN, CUT&Tag, and ATAC-seq. You may need
@@ -22,10 +22,8 @@ runs (different algorithms, each with possibly different parameters) on the
 same sample, and view them all together in a genome browser to decide on
 a final strategy.
 
-See also: :doc:`/tutorials/first-chipseq-run` (a guided first run),
-:doc:`/reference/outputs/chipseq` (every output file),
-:doc:`/how-to/configure-peak-calling`, and
-:doc:`/how-to/technical-replicates`.
+Follow the :ref:`example ChIP-seq run <tut-first-chipseq-run>` or
+:ref:`look up an output file <ref-outputs-chipseq>`.
 
 How the workflow is organized
 -----------------------------
@@ -39,8 +37,8 @@ How the workflow is organized
 3. **Alignment and filtering.** Reads are aligned with Bowtie2, then filtered
    to uniquely-mapping reads (MAPQ of at least 20), and duplicates are
    removed with Picard.
-4. **Merging by label.** Samples that share a ``merged_label`` in the sample table
-   (technical replicates) are merged into one deduplicated BAM. Everything
+4. **Merging by label.** :ref:`Technical replicates <howto-techreps-chipseq>`
+   with the same ``merged_label`` are merged into one deduplicated BAM. Everything
    downstream of this point works on merged labels, not on individual
    sequencing runs. Samples without replicates simply have a label of their
    own.
@@ -60,11 +58,11 @@ Why peak-calling runs are named, independent entries
 
 The right peak caller and parameters depend on the assay and target:
 narrow transcription-factor peaks, broad histone domains, and CUT&RUN signal
-each want different settings. Rather than pick one, the workflow lets you
-declare as many runs as you like, each producing its own
-``data/chipseq_peaks/<caller>/<run>/peaks.bed``. You can then load them
-next to the bigWigs (see :doc:`/how-to/track-hubs`) and compare. Adding a
-run only adds jobs for that run; existing results are not recomputed.
+each want different settings. You can :ref:`configure multiple runs
+<howto-configure-peak-calling>`, each with its own :ref:`peak files
+<ref-outputs-chipseq-peaks>`, and :ref:`compare them in a track hub
+<howto-track-hubs>` alongside the bigWigs. Adding a run only adds jobs for
+that run; existing results are not recomputed.
 
 Why only unique reads?
 ----------------------

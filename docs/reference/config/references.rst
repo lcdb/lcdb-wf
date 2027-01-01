@@ -5,27 +5,10 @@
 References config
 =================
 
-Config keys that define the reference genome and annotation. Both workflows
-use ``genome`` and ``references``; only RNA-seq uses ``annotation``.
-
-See also: :ref:`howto-configure-references`,
-:ref:`howto-postprocess-references`, :ref:`ref-reference-templates`,
-:ref:`ref-outputs-references`, and :ref:`decisions-references` for why each
-workflow has its own references directory.
-
-Example
--------
-
-.. code-block:: yaml
-
-    genome:
-      url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/GRCh38.primary_assembly.genome.fa.gz"
-
-    annotation:
-      url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.primary_assembly.annotation.gtf.gz"
-
-    # optional
-    references: "references"
+Both workflows use ``genome`` and ``references``. Only RNA-seq uses
+``annotation`` and :ref:`ref-config-organism`. For complete examples see
+:ref:`ref-config-rnaseq` and :ref:`ref-config-chipseq`. For setup instructions,
+see :ref:`howto-configure-references`.
 
 .. _ref-config-genome:
 
@@ -63,7 +46,7 @@ Source of the genome FASTA. The result will become
     ``lib.utils.gzipped`` as the postprocess function when the source is
     uncompressed. The final file must be gzipped or the rule fails. See
     :ref:`ref-postprocess-functions` for the syntax and the available
-    included functions as well as how to write your own..
+    included functions, and :ref:`howto-postprocess-references` for an example.
 
 .. _ref-config-annotation:
 
@@ -123,15 +106,13 @@ BED12 conversions, and the attribute mapping table.
     removing attributes are collapsed. An attribute listed in
     ``include_attributes`` that isn't in the GTF gives an empty column.
 
-    For example, to get a smaller table with one row per transcript:
+    For one row per transcript, add this under ``annotation`` alongside ``url``:
 
     .. code-block:: yaml
 
-        annotation:
-          url: "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_49/gencode.v49.primary_assembly.annotation.gtf.gz"
-          mappings:
-            include_featuretypes: [transcript]
-            include_attributes: [gene_id, gene_name, transcript_id]
+        mappings:
+          include_featuretypes: [transcript]
+          include_attributes: [gene_id, gene_name, transcript_id]
 
 .. _ref-config-references-key:
 
@@ -142,8 +123,6 @@ BED12 conversions, and the attribute mapping table.
 :Required: no
 :Default: ``references``
 
-Directory where reference files are downloaded and indexes are built. The
-directory is created if needed. File names inside it are generic
-(``genome.fa.gz``, ``annotation.gtf.gz``, ``star/``, ...), so a directory
-should hold only one genome/annotation combination. See
-:ref:`ref-outputs-references` for the layout.
+Directory for :ref:`reference files and indexes <ref-outputs-references>`,
+created if needed. See :ref:`howto-share-references-directory` before
+reusing it across workflows.

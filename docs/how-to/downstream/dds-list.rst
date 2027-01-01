@@ -5,13 +5,14 @@
 Set up the DESeq2 objects (``dds_list``)
 ========================================
 
-The ``dds_list`` chunk of :file:`rnaseq.Rmd` builds a named list of DESeq2
-objects (aptly called ``dds_list``). Each contrast later refers to one of them
-by name, so you can, for example, compare results with and without an outlier.
-See :ref:`exp-rnaseq-downstream` for why it's a list.
+In the ``dds_list`` chunk of :file:`rnaseq.Rmd`, replace the example entries
+in ``lst`` with one entry per model. Give each a name you can use in your
+:ref:`contrasts <howto-downstream-contrasts>`.
 
-Each entry of ``lst`` describes one dds object, and then ``lcdbwf::make_dds()``
-builds them all:
+Use one design for all samples
+------------------------------
+
+For a single model comparing groups, keep just ``main``:
 
 .. code-block:: r
 
@@ -31,8 +32,7 @@ Keys of each list entry (like ``main`` above):
    * - Key
      - Meaning
    * - ``sampletable``
-     - Required. colData for this object (a subset of ``colData`` is fine, but
-       you will then need to use ``subset_counts=TRUE``).
+     - Required. Sample metadata for this model, usually ``colData``.
    * - ``design``
      - Required. DESeq2 design formula.
    * - ``subset_counts``
@@ -48,24 +48,16 @@ Keys of each list entry (like ``main`` above):
    * - ``filename``
      - A different featureCounts file.
 
-Technical replicates are collapsed and gene versions stripped according to
-``main: collapse_by`` and ``main: strip_dotted_version`` in the config, which
-apply to every object. See :ref:`howto-technical-replicates`.
+Settings under :ref:`ref-config-downstream-main`, including
+``collapse_by`` for :ref:`technical replicates <howto-techreps-rnaseq>` and
+``strip_dotted_version``, apply to every model.
 
-Use one design for all samples
-------------------------------
-
-.. code-block:: r
-
-    lst <- list(
-      main=list(sampletable=colData, design=~group)
-    )
+In the examples below, replace only ``lst`` and keep the ``map()`` call.
 
 Remove an outlier sample
 ------------------------
 
-Keep the full object and add a filtered one. ``subset_counts=TRUE`` is required
-when subsetting the sampletable:
+Keep the full model and add a second one without ``sample4``:
 
 .. code-block:: r
 
@@ -110,6 +102,8 @@ column to ``samplename`` automatically.
 If the two have different gene sets, ``main: force_intersect: TRUE`` keeps
 only the shared genes.
 
+.. _howto-dds-lrt:
+
 Use a likelihood ratio test
 ---------------------------
 
@@ -123,8 +117,7 @@ Use a likelihood ratio test
         test='LRT')
     )
 
-Write the contrast with ``type=NULL`` and without ``contrast``
-(:ref:`howto-downstream-contrasts`).
+Next, :ref:`write the LRT contrast <howto-contrast-lrt>` without shrinkage.
 
 Run a separate analysis on a subset
 -----------------------------------
@@ -140,9 +133,3 @@ treated samples, testing time:
         design=~time,
         subset_counts=TRUE)
     )
-
-.. seealso::
-
-  - :doc:`/how-to/downstream/contrasts`
-  - :doc:`/reference/config/downstream`
-  - :doc:`/explanation/rnaseq-downstream`

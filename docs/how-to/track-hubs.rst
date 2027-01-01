@@ -13,7 +13,9 @@ workflow's bigWigs (and, for ChIP-seq, peak calls):
 Prerequisites
 -------------
 
-- The workflow has finished, so the bigWigs (and ChIP-seq bigBeds) exist.
+- The workflow has produced the :ref:`RNA-seq tracks <ref-outputs-rnaseq-samples>`
+  or the :ref:`ChIP-seq bigWigs <ref-outputs-chipseq-merged>` and
+  :ref:`peak calls <ref-outputs-chipseq-peaks>` you want to display.
 - A web server that UCSC can reach over HTTP(S), and SSH/rsync access to it
   if you want the script to upload the hub. UCSC can't read files on your
   local disk.
@@ -187,6 +189,5 @@ the track hub script:
 
 .. seealso::
 
-  - :doc:`/how-to/configure-peak-calling`
-  - :doc:`/reference/outputs/chipseq`
-  - :doc:`/explanation/chipseq-workflow`
+  - :ref:`howto-configure-peak-calling`
+  - :ref:`exp-chipseq-workflow`

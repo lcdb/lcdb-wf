@@ -5,9 +5,9 @@
 Sample tables
 =============
 
-A sample table lists one sequenced library per row, with the FASTQ files to
-use and any metadata. See :ref:`howto-make-sampletable` for tips on writing
-one.
+Each row describes one sequencing run of one library. Both workflows use the
+same :ref:`ref-sampletables-common`. For a worked example, see
+:ref:`howto-make-sampletable`.
 
 .. _ref-config-sampletable-key:
 
@@ -34,182 +34,93 @@ Comments and blank lines
     Lines starting with ``#`` and empty lines are skipped. A ``#`` later in
     a line also starts a comment, so values can't contain ``#``.
 
-First column
-    The sample name, whatever its header (``samplename``, ``sample``,
-    ``sampleid``, ...). Values must be unique. Sample names appear in output
-    paths (:file:`data/rnaseq_samples/{sample}/...`) and must not contain
-    ``/``. The downstream RNA-seq template renames this column to
-    ``samplename`` in memory and uses it for row names. If the table already
-    has a ``samplename`` column, it must be first.
+.. _ref-sampletables-common:
 
-Layout
-    All rows must be single-end or all paired-end; mixing is an error. A
-    table is paired-end if it has an ``orig_filename_R2`` column. Otherwise,
-    a ``layout`` or ``LibraryLayout`` column (not both) with the value ``PE``
-    or ``paired`` (case-insensitive) marks a row as paired-end; any other
-    value means single-end.
-
-Extra columns
-    Columns not listed below are ignored by the Snakefiles. They are still
-    useful as metadata: the downstream RNA-seq analysis reads the table as
-    colData (:ref:`ref-config-downstream`), and track hub subgroups use
-    column names.
-
-FASTQ symlinks
+Common columns
 --------------
 
-The ``orig_filename`` (and ``orig_filename_R2``) files are linked with
-relative symlinks into the workflow's sample directory, so the input files
-can stay where they are:
+.. list-table::
+   :header-rows: 1
+   :widths: 25 20 55
 
-.. code-block:: text
+   * - Column
+     - Required
+     - Description
+   * - First column (any header)
+     - yes
+     - Unique sample name used in output paths. Must not contain ``/``.
+   * - ``orig_filename``
+     - unless using SRA
+     - Path to the single-end or R1 FASTQ.
+   * - ``orig_filename_R2``
+     - paired-end FASTQs
+     - Path to the R2 FASTQ. Its presence makes every row paired-end.
+   * - ``Run``
+     - SRA downloads
+     - Run accession. See :ref:`ref-sampletables-sra`.
+   * - ``layout`` or ``LibraryLayout``
+     - SRA tables
+     - If ``orig_filename_R2`` is absent, ``PE`` or ``paired`` (case-insensitive)
+       indicates paired-end; otherwise the default is single-end. Supply at
+       most one of these columns.
 
-    data/{rnaseq,chipseq}_samples/{sample}/{sample}_R1.fastq.gz -> orig_filename
-    data/{rnaseq,chipseq}_samples/{sample}/{sample}_R2.fastq.gz -> orig_filename_R2
+All rows must have the same layout. FASTQs must be gzipped regardless of
+extension. Paths are relative to the workflow directory unless absolute.
+Each FASTQ path must be unique across both filename columns.
 
-Input files must be gzipped FASTQ (whatever their extension). Relative
-``orig_filename`` paths are relative to the workflow directory. For example,
-from :file:`workflows/rnaseq`:
-
-.. code-block:: text
-
-  sample  orig_filename                   orig_filename_R2
-  t1      other-data/treatment_1_1.fq.gz  other-data/treatment_1_2.fq.gz
-
-gives
-
-.. code-block:: text
-
-  data/rnaseq_samples/t1/t1_R1.fastq.gz -> ../../../other-data/treatment_1_1.fq.gz
-  data/rnaseq_samples/t1/t1_R2.fastq.gz -> ../../../other-data/treatment_1_2.fq.gz
+The Snakefiles ignore extra metadata columns. Track hubs can use them as
+subgroups.
 
 .. _rnaseq-sampletable:
 
 RNA-seq columns
 ---------------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 20 18 62
+RNA-seq requires no additional columns beyond the :ref:`ref-sampletables-common`.
+The downstream analysis reads the table as ``colData``, renames the first
+column to ``samplename`` in memory and uses it for row names. If the table
+already has a ``samplename`` column, it must be first.
 
-   * - Column
-     - Required
-     - Description
-   * - (first column)
-     - yes
-     - Sample name. Unique.
-   * - ``orig_filename``
-     - yes, unless SRA
-     - Path to the R1 (or single-end) gzipped FASTQ.
-   * - ``orig_filename_R2``
-     - paired-end only
-     - Path to the R2 gzipped FASTQ. Its presence makes every row
-       paired-end.
-   * - ``layout`` or ``LibraryLayout``
-     - SRA only
-     - ``PE``/``paired`` or ``SE``/``single``. Used when there is no
-       ``orig_filename_R2`` column.
-   * - ``Run``
-     - SRA only
-     - SRA run accession. See :ref:`ref-sampletables-sra`.
-
-Minimal single-end example:
-
-.. code-block:: text
-
-    sample   orig_filename
-    c1       /data/c1_R1.fastq.gz
-    c2       /data/c2_R1.fastq.gz
-    t1       other-data/treatment_1_1.fq.gz
-    t2       ../../raw-data/t2_1.fq.gz
-
-Paired-end example:
-
-.. code-block:: text
-
-    sample   orig_filename                   orig_filename_R2
-    c1       /data/c1_R1.fastq.gz            /data/c1_R2.fastq.gz
-    c2       /data/c2_R1.fastq.gz            /data/c2_R2.fastq.gz
-    t1       other-data/treatment_1_1.fq.gz  other-data/treatment_1_2.fq.gz
-    t2       ../../raw-data/t2_1.fq.gz       ../../raw-data/t2_2.fq.gz
-
-Technical replicates are listed as separate rows and combined later in R
-(``collapse_by``, :ref:`ref-config-downstream-main`). See
-:ref:`decisions-techreps`.
+A library identifier can group :ref:`technical replicates <howto-techreps-rnaseq>`
+for summing counts in R (see ``collapse_by`` in :ref:`ref-config-downstream-main`).
 
 .. _chipseq-sampletable:
 
 ChIP-seq columns
 ----------------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 20 18 62
+In addition to the :ref:`ref-sampletables-common`, ChIP-seq recognizes two
+optional columns:
 
-   * - Column
-     - Required
-     - Description
-   * - (first column)
-     - yes
-     - Sample name. Unique.
-   * - ``orig_filename``
-     - yes, unless SRA
-     - Path to the R1 (or single-end) gzipped FASTQ.
-   * - ``orig_filename_R2``
-     - paired-end only
-     - Path to the R2 gzipped FASTQ.
-   * - ``layout`` or ``LibraryLayout``
-     - SRA only
-     - As for RNA-seq.
-   * - ``Run``
-     - SRA only
-     - As for RNA-seq.
-   * - ``merged_label``
-     - no
-     - Name of the merged library. Rows with the same value are technical
-       replicates and are merged. Empty values are filled in with the sample
-       name. If the column is missing, ``label`` is used; if that is missing
-       too, the sample name is used. Peak-calling ``ip`` and ``control``
-       entries refer to these values (:ref:`ref-config-chipseq`).
-   * - ``label``
-     - no
-     - Legacy name for ``merged_label`` (before v2.0). Used only when
-       ``merged_label`` is missing.
+``merged_label``
+    Library name. Runs with the same name are merged. Empty cells default
+    to the sample name in the first column.
+``label``
+    Legacy fallback used only if the entire ``merged_label`` column is absent.
+    If neither column exists, each sample name is its own merged label.
 
 The ``antibody``, ``biological_material`` and ``replicate`` columns in the
-example tables are metadata only.
+example tables are metadata only. Peak-calling ``ip`` and ``control`` entries
+refer to merged labels, not antibody names -- though you may find it helpful to
+name samples after antibodies. See :ref:`howto-techreps-chipseq` for an example
+and :ref:`ref-outputs-chipseq-merged` for the resulting files.
 
-Merging
-~~~~~~~
+.. _ref-sampletables-fastq:
 
-For each ``merged_label``, the per-sample deduplicated BAMs are merged with
-``samtools merge`` and deduplicated again with Picard ``MarkDuplicates``
-(``REMOVE_DUPLICATES=true``). If there is only one sample, the merged BAM is a
-symlink to it. Either way, the result is
-:file:`data/chipseq_merged/{merged_label}/{merged_label}.cutadapt.unique.nodups.merged.bam`,
-and bigWigs and peak calls are made from these merged BAMs. Per-sample QC is
-kept for each technical replicate. See :ref:`decisions-techreps`.
+FASTQ symlinks
+--------------
 
-Example with technical replicates ``ip1a`` and ``ip1b``:
-
-.. code-block:: text
-
-  samplename  merged_label  orig_filename
-  ip1a        ip1           /data/run1/ip1.fq.gz
-  ip1b        ip1           /data/run2/ip1.fq.gz
-  ip2                       /data/run1/ip2.fq.gz
-  input1                    /data/run1/input1.fq.gz
-
-This gives the merged labels ``ip1`` (from ``ip1a`` and ``ip1b``), ``ip2`` and
-``input1``. Filling in the empty values gives the same result:
+Both workflows create relative symlinks to the original FASTQs. For example,
+a sample named ``t1`` with paired reads in :file:`workflows/rnaseq/other-data/`
+has these links under :file:`workflows/rnaseq/`:
 
 .. code-block:: text
 
-  samplename  merged_label  orig_filename
-  ip1a        ip1           /data/run1/ip1.fq.gz
-  ip1b        ip1           /data/run2/ip1.fq.gz
-  ip2         ip2           /data/run1/ip2.fq.gz
-  input1      input1        /data/run1/input1.fq.gz
+    data/rnaseq_samples/t1/t1_R1.fastq.gz -> ../../../other-data/treatment_1_1.fq.gz
+    data/rnaseq_samples/t1/t1_R2.fastq.gz -> ../../../other-data/treatment_1_2.fq.gz
+
+ChIP-seq uses :file:`data/chipseq_samples/` instead. Single-end samples
+have only the R1 link.
 
 .. _ref-sampletables-sra:
 
@@ -236,9 +147,3 @@ readable names in front.
     Run,LibraryLayout
     SRR948304,PAIRED
     SRR948305,PAIRED
-
-.. seealso::
-
-  - :doc:`/how-to/make-sampletable`
-  - :doc:`/how-to/technical-replicates`
-  - :doc:`/explanation/chipseq-workflow`

@@ -17,37 +17,7 @@ This tutorial stands on its own. If you've already worked through
 :ref:`tut-first-rnaseq-run`, the first steps will be familiar: you can skip step 1, and start step 2 from
 :file:`~/lcdb-tutorial` using the clone you already have.
 
-What you need
--------------
-
-- A Linux system with 2 or more cores, 8 GB of RAM and about 10 GB of free disk
-  . On an HPC system, you can do this on an interactive node with sufficient
-  resources; see :ref:`howto-run-on-cluster` for running real data on
-  a cluster.
-- `conda <https://docs.conda.io/en/latest/>`_ with the bioconda channel already set
-  up (`instructions <https://bioconda.github.io/#usage>`_).
-- ``git``, ``wget`` and Python 3.6+ with ``tarfile`` extraction filters
-  (which are built in since Python 3.12; earlier versions need the security
-  backport which is true for RHEL8 Linux, for example).
-
-1. Get lcdb-wf
---------------
-
-Make a temporary directory to work in, and clone lcdb-wf into it.
-
-
-.. code-block:: bash
-
-    mkdir ~/lcdb-tutorial
-    cd ~/lcdb-tutorial
-    git clone https://github.com/lcdb/lcdb-wf.git
-
-We will be using these directory names throughout the tutorial. Unless
-otherwise noted, paths below will be relative to :file:`~/lcdb-tutorial`.
-
-This clone in :file:`lcdb-wf` is the *source*. You don't run analyses in it,
-instead you *deploy* from here into a separate project directory. Which brings
-us to:
+.. include:: first-run-setup.inc
 
 2. Deploy a project
 -------------------
@@ -77,41 +47,13 @@ This copies the ChIP-seq workflow and the files it needs into
             ├── chipseq_trackhub.py
             └── config/
 
-Now move to the project directory and build the main conda environment, which
-has Snakemake and all the tools the workflow uses. This may take a few minutes:
+Move into the project directory:
 
 .. code-block:: bash
 
     cd chipseq-project
-    conda env create -p ./env --file env.yml
-    conda activate ./env
 
-Your prompt now shows the environment's path. Check that Snakemake is there:
-
-.. code-block:: bash
-
-    snakemake --version
-
-It prints a version number of 8 or higher.
-
-.. seealso::
-
-  - For deployment options and updating a project later, see :ref:`howto-deploy`
-    and :ref:`ref-deploy-cli`.
-  - For environment management and installation troubleshooting, see
-    :ref:`howto-conda-envs`.
-
-3. Get the example data
------------------------
-
-The *source* has a script that copies the example data into a project. You
-won't need this when working with real data, so it is not copied as part of the
-deployment:
-
-.. code-block:: bash
-
-    # from ~/lcdb-tutorial/chipseq-project:
-    python ../lcdb-wf/ci/get-data.py --dest .
+.. include:: first-run-environment.inc
 
 The ChIP-seq FASTQs, genome and annotation are downloaded to
 :file:`chipseq-project/workflows/chipseq/data/example_data/`. (The script also
@@ -158,13 +100,6 @@ with an empty label keep their own name. That gives six merged libraries:
 (``label`` is the older name of this column; new sample tables use
 ``merged_label``. Both work.)
 
-.. seealso::
-
-  - For how merging works, see :ref:`howto-technical-replicates`.
-  - For the sample table columns and IP/control matching, see
-    :ref:`chipseq-sampletable`.
-  - To prepare a table for your own data, see :ref:`howto-make-sampletable`.
-
 5. Look at the peak-calling config
 ----------------------------------
 
@@ -191,13 +126,6 @@ Each run has a ``label`` for its output directory, a peak caller
 MACS and three with epic2. Some pool both wing disc replicates, and one has no
 control.
 
-.. seealso::
-
-  - For choosing IPs, controls and pooled replicates, see
-    :ref:`howto-configure-peak-calling`.
-  - For all ChIP-seq settings and peak caller options, see
-    :ref:`ref-config-chipseq`.
-
 6. Dry run, then run
 --------------------
 
@@ -221,20 +149,7 @@ The summary ends with:
     ...
     total                  117
 
-The Snakefile is set up for real data, and some tools are configured to use
-more memory than a small machine has. For this tutorial, we'll use lcdb-wf's
-test script, :file:`run_test.sh`, which swaps in low-memory settings and then
-runs Snakemake. Copy it and its helper from the *source*, then run it with
-2 cores (``-j 2``):
-
-.. code-block:: bash
-
-    cp ../../../lcdb-wf/workflows/chipseq/run_test.sh .
-    mkdir -p ../../ci
-    cp ../../../lcdb-wf/ci/preprocessor.py ../../ci/
-    ./run_test.sh -j 2
-
-:file:`run_test.sh` adds the ``test.yaml`` reference config for you.
+.. include:: first-run-test.inc
 
 After about 10 minutes it ends with:
 
@@ -244,13 +159,6 @@ After about 10 minutes it ends with:
 
 If a job fails instead, Snakemake prints the rule name and its log file; see
 :ref:`howto-troubleshooting`.
-
-.. seealso::
-
-  - For choosing a genome for your own data, see
-    :ref:`howto-configure-references`.
-  - For running real data on a cluster, you don't use ``run_test.sh`` -- see
-    :ref:`howto-run-on-cluster` for how to run with more CPU and RAM.
 
 7. Look at the results
 ----------------------
@@ -287,11 +195,6 @@ own output files. Count the peaks in one run:
 .. code-block:: bash
 
     wc -l data/chipseq_peaks/macs/gaf-embryo-1/peaks.bed
-
-.. seealso::
-
-  - See :ref:`ref-outputs-chipseq` for the complete output layout.
-  - See :ref:`exp-chipseq-workflow` for the processing steps behind these files.
 
 8. Add a peak-calling run
 -------------------------
@@ -332,11 +235,6 @@ and compare the two:
 
     wc -l data/chipseq_peaks/*/gaf-embryo-1/peaks.bed
 
-.. seealso::
-
-  For the supported peak callers and their options, see
-  :ref:`ref-config-peak-callers`.
-
 9. Build a track hub
 --------------------
 
@@ -363,11 +261,6 @@ hub: it writes the hub files, with symlinks to the bigWigs and bigBeds, into
 To view it, you'd copy :file:`staging/` to a web server and give UCSC the URL
 of :file:`examplechipseq.hub.txt`.
 
-.. seealso::
-
-  For configuring, uploading and viewing track hubs, see
-  :ref:`howto-track-hubs`.
-
 What you've done
 ----------------
 
@@ -386,7 +279,8 @@ Where to go next
   - :ref:`howto-configure-peak-calling` (every setting is listed in
     :ref:`ref-config-chipseq`)
   - :ref:`howto-technical-replicates`
-  - :ref:`howto-run-on-cluster`
+  - :ref:`howto-run-on-cluster` (use Snakemake directly, not ``run_test.sh``)
+  - :ref:`howto-track-hubs`
 
 - Learn why the workflow is built this way in :ref:`exp-chipseq-workflow`.
 - Look up any output file in :ref:`ref-outputs-chipseq`.

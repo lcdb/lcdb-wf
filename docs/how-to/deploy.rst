@@ -5,98 +5,71 @@
 Deploy lcdb-wf
 ==============
 
-:file:`deploy.py` puts just the files needed for your workflow into
-a destination directory. The result is a plain project directory, without
-:file:`.git`, CI files or documentation. It includes a  deployment record,
-:file:`.lcdb-wf-deployment.json`, which identifies the commit so you can
-:ref:`compare versions <updating>` later.
+Use :file:`deploy.py` to create a project you can edit independently of
+lcdb-wf. The project has no Git history, but its :ref:`deployment record
+<ref-deploy-cli-record>` lets you :ref:`compare it with upstream <updating>`.
 
 Prerequisites
 -------------
 
 You need Git and Python 3.6+ with ``tarfile`` extraction filters. Python 3.12+
 includes them; earlier versions need the security backport. No additional Python
-packages are required. With ``--build-envs``, you also need conda.
+packages are required. To build the environments during deployment, first
+:ref:`configure conda <howto-conda-prerequisites>`.
+
+.. _howto-deploy-organism:
 
 Deploy a new project
 --------------------
 
-**Option A: Download deployment script** (quickest method)
-
-For the rnaseq flavor:
+Choose a new or empty destination directory. This example deploys RNA-seq
+for mouse, selects the GENCODE M38 :ref:`reference template
+<ref-reference-templates>` and builds both conda environments:
 
 .. code-block:: bash
-
-    DEST=/path/to/project  # adjust as needed
 
     wget https://raw.githubusercontent.com/lcdb/lcdb-wf/master/deploy.py
-
-    python deploy.py \
-      --dest $DEST \
-      --branch master \
-      --flavor rnaseq \
-      --build-envs
-
-The script makes a temporary bare clone of the GitHub repository and removes it
-after export, so only the needed files go into your project.
-
-To also fill in the configs for your organism, see
-:ref:`howto-deploy-organism`.
-
-
-**Option B: Clone repo first** (use this to run tests)
-
-This is the version used in the tutorials, because for those we did need some
-test scripts from the repo that don't normally get deployed. It clones the full
-repo instead of just downloading the latest :file:`deploy.py`:
-
-.. code-block:: bash
-
-   git clone https://github.com/lcdb/lcdb-wf /tmp/lcdb-wf
-
-   python /tmp/lcdb-wf/deploy.py \
-     --dest /path/to/project \
-     --flavor rnaseq \
-     --build-envs
-
-With this method, the script exports directly from the local clone's committed
-``HEAD``, without switching branches or making another clone. Uncommitted edits
-are not deployed, so if you are making adjustments before deploying, make sure
-they are committed to your local checkout first.
-
-With ``--build-envs``, the conda environments are created in :file:`env` and
-:file:`env-r` in the destination directory, from the :file:`env.yml` and
-:file:`env-r.yml` files (:ref:`howto-conda-envs`). See :ref:`ref-deploy-cli`
-for all options.
-
-.. _howto-deploy-organism:
-
-Fill in the organism
-~~~~~~~~~~~~~~~~~~~~
-
-With either option, add ``--organism`` to fill in the references in each
-workflow's :file:`config/config.yaml` and ``genus_species`` in the RNA-seq
-:file:`downstream/config.yaml`:
-
-.. code-block:: bash
-
     python deploy.py \
       --dest /path/to/project \
       --flavor rnaseq \
       --organism "Mus musculus" \
-      --reference GENCODE_M38
+      --reference GENCODE_M38 \
+      --build-envs
 
-``--reference`` is only needed for organisms with more than one template
-(currently human and mouse). If you leave it out, the error message lists
-the choices. See :ref:`ref-reference-templates` for what's available. For any
-other organism, deploy without ``--organism`` and see
-:ref:`reference-config`.
+Adapt the command before running it:
 
-Full history
-~~~~~~~~~~~~
+- For ChIP-seq, use ``--flavor chipseq``. For both workflows, use ``--flavor full``.
+- For another organism, change ``--organism`` and use the template filename
+  without ``.yaml`` for ``--reference``. Omit ``--reference`` if there's only
+  one choice. If no template fits, omit both options and
+  :ref:`configure references manually <howto-configure-references>`.
+- To :ref:`build the environments later <howto-conda-build>`, omit ``--build-envs``.
 
-If you want to work with the full lcdb-wf history, use a regular
-``git clone`` instead of deploying.
+If you need the tutorial test scripts or Git history, run
+``git clone https://github.com/lcdb/lcdb-wf`` instead of ``wget`` and use
+``python lcdb-wf/deploy.py`` in the command above. The scripts and history
+stay in the clone. Commit local edits first: only committed files are
+deployed. See :ref:`ref-deploy-cli` for all options.
+
+Check the project
+-----------------
+
+Replace the example :ref:`sample table <howto-make-sampletable>` and check
+:ref:`library strandedness <howto-determine-strandedness>` for RNA-seq or
+:ref:`peak calling <howto-configure-peak-calling>` for ChIP-seq. Once the
+environments and references are configured, check the planned jobs from
+the workflow directory:
+
+.. code-block:: bash
+
+    cd /path/to/project
+    conda activate ./env
+    cd workflows/rnaseq  # or workflows/chipseq
+    snakemake -n
+
+If the dry run fails, :ref:`check for common errors <howto-common-errors>`.
+If the job list looks right, run locally with ``snakemake -j 2`` (adjust the
+core count as needed) or :ref:`submit to a cluster <howto-run-on-cluster>`.
 
 .. _updating:
 
@@ -200,11 +173,3 @@ contains both checkouts and can be discarded:
     echo "$REVIEW"
 
 For moving a v1.x project to v2.0, see :ref:`howto-migrate-to-v2`.
-
-.. seealso::
-
-  - :doc:`/tutorials/first-rnaseq-run`
-  - :doc:`/reference/deploy-cli`
-  - :doc:`/how-to/conda-envs`
-  - :doc:`/how-to/multiple-workflows`
-  - :doc:`/how-to/troubleshooting`

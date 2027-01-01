@@ -34,7 +34,8 @@ Environment variables
      - Space-separated packages to install into the main environment with
        ``--build-envs``. Quote specs containing spaces within the value,
        e.g. ``'numpy >=2' pandas``. Can't be combined with
-       ``--additional-main``. See :ref:`ref-deploy-cli`.
+       ``--additional-main``. See :ref:`how to add packages
+       <howto-conda-add-packages>` and :ref:`ref-deploy-cli`.
    * - ``LCDB_WF_TEST``
      - ``lcdbwf::load_config()`` (downstream R)
      - If set (to any value), ``config$toggle$test`` is ``TRUE``

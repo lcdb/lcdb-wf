@@ -5,15 +5,11 @@
 Create and manage the conda environments
 ========================================
 
-lcdb-wf uses two conda environments in the deployed project directory:
+Use :file:`env` for Snakemake and the workflow tools, and :file:`env-r` for
+the downstream RNA-seq analysis. See :ref:`conda-design-decisions` for why
+each project has two environments.
 
-- :file:`env`, built from :file:`env.yml`: Snakemake, Python and the
-  command-line tools used by the Snakefiles.
-- :file:`env-r`, built from :file:`env-r.yml`: R and the Bioconductor packages
-  used by the downstream RNA-seq analysis (:file:`workflows/rnaseq/downstream`).
-
-See :ref:`conda-design-decisions` for why there are two, and why they are
-per-project.
+.. _howto-conda-prerequisites:
 
 Prerequisites
 -------------
@@ -22,21 +18,14 @@ Prerequisites
 <https://bioconda.github.io>`_ and conda-forge channels configured. See the
 `bioconda usage docs <https://bioconda.github.io/#usage>`_.
 
-Build the environments while deploying
---------------------------------------
+.. _howto-conda-build:
 
-Add ``--build-envs`` to the :file:`deploy.py` command (:ref:`howto-deploy`):
+Build the environments
+----------------------
 
-.. code-block:: bash
-
-    python deploy.py --dest /path/to/project --flavor rnaseq --build-envs
-
-This creates :file:`/path/to/project/env` and :file:`/path/to/project/env-r`.
-
-Build the environments in an existing deployment
-------------------------------------------------
-
-From the top level of the deployed project directory:
+If you :ref:`deployed with --build-envs <howto-deploy>`, both environments
+are ready. Otherwise, run these commands from the project directory for
+the environments you need:
 
 .. code-block:: bash
 
@@ -46,7 +35,7 @@ From the top level of the deployed project directory:
 Activate an environment
 -----------------------
 
-Activate by path, from the top level of the project:
+From the project directory, run the respective command:
 
 .. code-block:: bash
 
@@ -56,19 +45,17 @@ Activate by path, from the top level of the project:
 From a workflow directory such as :file:`workflows/rnaseq`, the same
 environments are at :file:`../../env` and :file:`../../env-r`.
 
+.. _howto-conda-add-packages:
+
 Add packages
 ------------
 
-To add packages while deploying (for example, a Snakemake executor plugin
-needed by your cluster profile), use ``--additional-main`` and
-``--additional-r`` (:ref:`ref-deploy-cli`):
+During deployment, add packages to the :ref:`deployment command <howto-deploy>`
+with ``--additional-main`` or ``--additional-r``. For example, to include the
+Slurm executor plugin, use ``--build-envs --additional-main
+snakemake-executor-plugin-slurm``.
 
-.. code-block:: bash
-
-    python deploy.py --dest /path/to/project --flavor rnaseq --build-envs \
-        --additional-main snakemake-executor-plugin-slurm
-
-To add packages later, install into the environment by path:
+In an existing project, install packages directly by path:
 
 .. code-block:: bash
 

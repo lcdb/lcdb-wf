@@ -94,8 +94,8 @@ and don't mix kinds on one page (link to the other kinds instead).
      - Dry, complete facts, organized like the code: config keys, sampletable
        columns, output files, CLI options, environment variables. One entry
        per item with type, required/optional, default, allowed values and a
-       one-line description. Reference entries link out to how-tos, not the
-       other way round. Write reference pages by hand (no ``autodoc``). These
+       one-line description. Link to how-tos for worked examples.
+       Write reference pages by hand (no ``autodoc``). These
        need periodic review as the code changes.
    * - Explanation
      - ``docs/explanation/``
@@ -109,7 +109,9 @@ Conventions:
   ``.. _howto-build-docs:``). Keep existing labels unchanged when moving
   content, so cross-references keep working.
 - **Cross-references.** Use ``:ref:`label``` rather than file paths or URLs
-  for links within the docs. The strict build catches broken ones.
+  for links within the docs. Link from a recipe to the full specification
+  rather than repeating it. Avoid repeating inline links in a "See also"
+  box or closing list. The strict build catches broken links.
 - **Headings.** Use ``=`` for the page title, ``-`` for sections and ``~``
   for subsections. Remember that in ResTructured Text, underlines must be at
   least as long as the heading text.

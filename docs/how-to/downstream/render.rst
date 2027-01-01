@@ -33,20 +33,18 @@ Steps
      annotations.
    - ``plotting: covariates_for_plots``: sample table columns to color the
      PCA and heatmap by.
-   - ``main: collapse_by`` if you have technical replicates
-     (see :ref:`howto-technical-replicates`).
+   - ``main: collapse_by`` to :ref:`combine technical replicates
+     <howto-techreps-rnaseq>`.
 
 2. Edit :file:`rnaseq.Rmd`:
 
-   - ``coldata_setup``: add or change sample table columns, e.g. set factor
-     levels. The template renames the first column to ``samplename`` and
-     uses it for row names; use ``samplename`` in downstream expressions,
-     regardless of the original header. A ``samplename`` column elsewhere
-     in the table is an error.
-   - ``dds_list``: delete the example objects and create the ones you need
-     (:ref:`howto-downstream-dds-list`).
-   - ``results_*`` chunks: delete the examples and write your contrasts
-     (:ref:`howto-downstream-contrasts`).
+   - ``coldata_setup``: set factor levels and add derived columns. Use
+     ``samplename`` for the :ref:`sample identifier <rnaseq-sampletable>`
+     regardless of its original header.
+   - ``dds_list``: replace the examples with :ref:`your own DESeq2 models
+     <howto-downstream-dds-list>`.
+   - ``results_*``: :ref:`write one chunk per contrast <howto-downstream-contrasts>`
+     in place of the examples.
 
 3. Render from the :file:`downstream` directory, since paths in the Rmd and
    config are relative to it:
@@ -57,46 +55,30 @@ Steps
        conda activate ../../../env-r
        Rscript -e "rmarkdown::render('rnaseq.Rmd')"
 
-   This writes :file:`rnaseq.html`, :file:`results/`, :file:`combined-raw.Rds`
-   and :file:`combined.Rds` (:ref:`ref-outputs-rnaseq`).
+   Open :file:`rnaseq.html` and check the samples and contrasts before
+   continuing. See :ref:`ref-outputs-rnaseq-downstream` for the exported tables
+   and R objects.
 
-   If you want to work interactively with the objects in memory, then with the
-   environment activated, start R and run:
-
-   .. code-block:: r
-
-       # In R
-       rmarkdown::render('rnaseq.Rmd')
-
-   As typical for rendering Rmd files in R, all objects will be available in
-   the global namespace.
-
-4. Optionally, render the follow-on documents. Each reads
-   :file:`combined-raw.Rds` and adds its results to it and to
-   :file:`combined.Rds`; they can be rendered in either order:
-
-   .. code-block:: bash
-
-       Rscript -e "rmarkdown::render('functional-enrichment.Rmd')"
-       Rscript -e "rmarkdown::render('gene-patterns.Rmd')"
-
-   See :ref:`howto-downstream-functional-enrichment` and
-   :ref:`howto-downstream-gene-patterns`.
+4. Optionally, :ref:`run functional enrichment <howto-downstream-functional-enrichment>`
+   or :ref:`find gene expression patterns <howto-downstream-gene-patterns>`.
+   Run these reports in either order, but one at a time; both update the
+   same RDS files.
 
 .. _howto-downstream-clear-cache:
 
 Re-render after changes
 -----------------------
 
-Most chunks are cached in :file:`rnaseq_cache/`. When you re-render, a chunk
-re-runs only if its code changed, a config section it uses changed, or a chunk
-it depends on re-ran.
+When you edit a contrast, render :file:`rnaseq.Rmd` again. The cache in
+:file:`rnaseq_cache/` lets knitr reuse the other contrasts. If the
+``combined_rds`` chunk runs again, it replaces both RDS files with the
+main analysis alone. Re-render any optional reports you want to include.
 
 Changing any of the following re-runs *all* cached chunks:
 
 - the contents of the sample table
 - ``colData``, as prepared in the ``coldata_setup`` chunk
-- the ``main``, ``annotation``, or ``toggle: salmon`` sections of the config
+- ``main``, ``annotation``, ``genus_species`` or ``toggle: salmon`` in the config
 - the count files: the timestamp of :file:`featurecounts.txt` or any Salmon
   :file:`quant.sf`, or adding or removing one of these files
 
@@ -144,13 +126,20 @@ node.
 Work interactively
 ------------------
 
-To develop the analysis chunk by chunk, open :file:`rnaseq.Rmd` in RStudio
-using the R from :file:`env-r` (:ref:`howto-conda-envs`), set the working
-directory to :file:`workflows/rnaseq/downstream`, and run the chunks in order.
+To inspect the analysis objects in memory, start R in
+:file:`workflows/rnaseq/downstream/` with :file:`env-r` active and run the
+following in R:
+
+.. code-block:: r
+
+    rmarkdown::render('rnaseq.Rmd')
+
+The objects remain in your R session. To work chunk by chunk instead, open
+:file:`rnaseq.Rmd` in RStudio using the same R environment and working
+directory, then run the chunks in order.
 
 .. seealso::
 
   - :doc:`/tutorials/rnaseq-downstream`
-  - :doc:`/reference/config/downstream`
   - :doc:`/explanation/rnaseq-downstream`
   - :doc:`/how-to/troubleshooting`

@@ -64,7 +64,4 @@ Logs
 :file:`bowtie2_rrna.log`, :file:`star.log`, :file:`salmon.log`,
 :file:`genome.chromsizes.log`, :file:`annotation.refflat.log`).
 
-.. seealso::
-
-  - :doc:`/how-to/configure-references`
-  - :doc:`/reference/config/references`
+To change the genome or annotation, see :ref:`howto-configure-references`.

@@ -3,11 +3,11 @@
 The RNA-seq workflow
 ====================
 
-**Sampletable:** :ref:`rnaseq-sampletable`
+**Sample table:** :ref:`rnaseq-sampletable`
 
 **Config:** :ref:`rnaseq-config`
 
-**Downstream:** :file:`workflows/rnaseq/downstream`
+**Downstream:** :ref:`howto-downstream-render`
 
 This workflow can be used for any bulk Illumina-based RNA-seq-like assay that
 quantifies transcripts of some sort and where a gene-by-sample matrix of counts
@@ -25,9 +25,8 @@ The biggest advantage of using this workflow is the extensive downstream
 analysis (in :file:`workflows/rnaseq/downstream`), which is run after the Snakefile
 completes due to the frequent need for project-specific customization.
 
-See also: :doc:`/tutorials/first-rnaseq-run` (a guided first run),
-:doc:`/reference/outputs/rnaseq` (every output file),
-:doc:`/how-to/determine-strandedness`, and :doc:`rnaseq-downstream`.
+Follow the :ref:`example RNA-seq run <tut-first-rnaseq-run>` or
+:ref:`look up an output file <ref-outputs-rnaseq>`.
 
 How the workflow is organized
 -----------------------------
@@ -40,7 +39,8 @@ because the rRNA-contamination QC uses it.
    post-processed according to the top-level ``genome`` and ``annotation``
    config sections. The top-level ``organism`` key selects the rRNA sequences.
    The ``references`` key specifies the directory for reference files and
-   indexes (see :doc:`decisions` for the reasoning behind this design).
+   indexes (see :ref:`why each workflow builds its own references
+   <decisions-references>`).
    From these the workflow builds the STAR, Salmon, and rRNA Bowtie2 indexes,
    plus annotation conversions (refFlat, BED12, gene-ID-to-name mappings) and
    chromosome sizes.
@@ -64,23 +64,25 @@ with its own bias models, which are useful for isoform-level questions and
 for sanity checks against the gene-level counts. Both are provided and both
 are loaded by the downstream analysis.
 
+.. _exp-rnaseq-strandedness:
+
 Strandedness
 ------------
 
 The ``stranded`` config field is required because it changes the parameters of
 featureCounts, CollectRnaSeqMetrics, and the strand-specific bigWigs.
 Getting it wrong silently halves (or worse) your counts, so the workflow asks
-you to state it explicitly rather than guessing. RSeQC's ``infer_experiment``
-output in the MultiQC report lets you check the setting afterwards. See
-:doc:`/how-to/determine-strandedness`.
+you to state it explicitly rather than guessing. Use RSeQC's
+``infer_experiment`` output in MultiQC to :ref:`check the setting
+<howto-determine-strandedness>`.
 
 Single-end and paired-end
 -------------------------
 
 Library layout is detected from the sample table (an ``orig_filename_R2``
 column means paired-end), and rules adapt their inputs accordingly. All
-samples in one workflow must share the same layout; for a mix, use
-separate deployments (see :doc:`/how-to/multiple-workflows`).
+samples in one workflow must share the same layout. For a mix,
+:ref:`use separate workflow directories <howto-multiple-workflows>`.
 
 Why downstream analysis is separate
 -----------------------------------
@@ -89,4 +91,4 @@ The Snakefile ends at counts, bigWigs, and QC. Everything after that
 (model design, contrasts, which genes to highlight, enrichment categories) is
 project-specific and changes as the analysis proceeds, so it lives in R
 Markdown files that you edit and re-render rather than in rules. See
-:doc:`rnaseq-downstream`.
+:ref:`how the downstream analysis is organized <exp-rnaseq-downstream>`.

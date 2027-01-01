@@ -19,7 +19,7 @@ reuse the v1.x environments.
 -------------------------
 
 Copy each v1.x :file:`config/sampletable.tsv` into the new workflow's
-:file:`config/`. Then:
+:file:`config/`. Check the :ref:`sample table format <sampletables>`:
 
 - **ChIP-seq:** rename the ``label`` column to ``merged_label``. (``label``
   still works, but ``merged_label`` is the documented name.) You can leave it
@@ -27,10 +27,6 @@ Copy each v1.x :file:`config/sampletable.tsv` into the new workflow's
   ``biological_material`` are no longer required.
 - Relative paths in ``orig_filename`` are relative to the workflow directory,
   as before. Check that they still resolve from the new location.
-
-.. seealso::
-
-  See :ref:`sampletables` for more on sampletables.
 
 3. Replace the reference configuration
 --------------------------------------
@@ -129,9 +125,3 @@ yourself (:ref:`howto-downstream-render`). In
 explicitly; it no longer defaults to *Drosophila melanogaster*. If you had
 edited :file:`rnaseq.Rmd` in v1.x, copy your ``dds_list`` and ``results_*``
 chunks into the new :file:`rnaseq.Rmd` rather than reusing the old file.
-
-.. seealso::
-
-  - :doc:`/reference/v2.0`
-  - :doc:`/reference/changelog`
-  - :doc:`/how-to/deploy`

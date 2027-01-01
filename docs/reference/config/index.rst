@@ -30,7 +30,7 @@ Additional files
     ``snakemake --configfile FILE [FILE ...]`` merges the supplied files on top
     of the default file, if it exists. Keys in later files replace keys in
     earlier ones; nested dictionaries are merged key by key. Use this with
-    :ref:`ref-reference-templates`; see :ref:`howto-configure-references`.
+    :ref:`ref-reference-templates`.
 
 Single values
     ``snakemake --config KEY=VALUE`` overrides one top-level key, e.g.
@@ -41,12 +41,10 @@ Relative paths
     ``file://`` URLs) are relative to the workflow directory, which is the
     directory Snakemake is run from.
 
-The default :file:`workflows/rnaseq/config/config.yaml` sets only
-``sampletable`` and ``stranded``, and the default
-:file:`workflows/chipseq/config/config.yaml` sets only ``sampletable`` and
-example peak-calling runs. The reference keys (``genome``, plus ``annotation``
-and ``organism`` for RNA-seq) must come from another config file, usually
-a reference template.
+Both default configs set ``sampletable``. RNA-seq also sets ``stranded``,
+and ChIP-seq includes example peak-calling runs. Neither includes references.
+Add them to :file:`config/config.yaml` or supply a separate file at run time
+(:ref:`howto-configure-references`).
 
 Top-level keys
 --------------
@@ -89,7 +87,7 @@ Top-level keys
    * - ``peak_calling``
      - ignored
      - optional
-     - Peak-calling runs. See :ref:`ref-config-chipseq`.
+     - Peak-calling runs. See :ref:`ref-config-peak-calling`.
 
 Keys not listed here are ignored. If your config has keys from v1.x, see
 :doc:`/how-to/migrate-to-v2`.

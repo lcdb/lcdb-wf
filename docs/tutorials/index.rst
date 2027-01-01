@@ -3,9 +3,9 @@
 Tutorials
 =========
 
-These examples run on a small example dataset and can be run on a single
-machine. Use them to get familiar with the moving parts before proceeding to
-your own full-size datasets.
+Start with either RNA-seq or ChIP-seq. Each runs independently on a
+small dataset on one Linux machine. The downstream RNA-seq tutorial
+uses the counts from the first RNA-seq run, so keep that project directory.
 
 
 .. toctree::

@@ -5,18 +5,8 @@
 Use multiple workflows
 ======================
 
-The workflows are RNA-seq-like and ChIP-seq-like.
-
-They are currently labeled ``rnaseq`` and ``chipseq``,
-but you can rename the workflow directories to whatever you need. And you can
-make copies of a workflow directory to support multiple experiments.
-
-If multiple experiments can all use the same parameters in the Snakefile, all
-the samples can be combined into the same sampletable. But if they differ --
-for example, they had different library prep such that the cutadapt parameters
-need to be changed -- then they need to split up into multiple workflow
-directories, each with their own sample and with respective edits to the
-Snakefile. See :ref:`decisions-sample-specific-params` for rationale.
+You can rename or copy the deployed ``rnaseq`` and ``chipseq`` directories
+to run several experiments in one project.
 
 When to use multiple workflows
 ------------------------------

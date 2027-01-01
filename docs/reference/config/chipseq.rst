@@ -11,8 +11,8 @@ Config keys read by :file:`workflows/chipseq/Snakefile`, in addition to
 workflow ignores ``annotation``, ``organism`` and ``stranded`` which are for
 RNA-seq.
 
-See also: :ref:`howto-configure-peak-calling`,
-:ref:`ref-outputs-chipseq`.
+For examples of pooling samples and comparing callers, see
+:ref:`howto-configure-peak-calling`.
 
 Example
 -------
@@ -47,6 +47,8 @@ Example
           - gaf-wingdisc-2
         control: []
 
+.. _ref-config-peak-calling:
+
 ``peak_calling``
 ----------------
 
@@ -57,10 +59,8 @@ Example
 If this is missing, empty or ``null``, no peaks are called; alignment, merging,
 bigWigs and QC still run.
 
-One entry per peak-calling run. Each run creates
-:file:`data/chipseq_peaks/{algorithm}/{label}/peaks.bed` and
-:file:`peaks.bigbed` in the same directory. All runs are part of the default
-target (``rule all``).
+Each entry defines one run. Its :ref:`peak files <ref-outputs-chipseq-peaks>`
+are part of the default target (``rule all``).
 
 Keys of each run:
 
@@ -85,11 +85,8 @@ Keys of each run:
    * - ``ip``
      - list of strings
      - yes
-     - IP (or ATAC, or CUT&RUN/CUT&Tag target) samples, given as values of
-       the sample table's ``merged_label`` column
-       (:ref:`chipseq-sampletable`), which if empty defaults to the sample
-       names in the first column. Multiple values are passed to the peak caller
-       together.
+     - IP (or ATAC or CUT&RUN/CUT&Tag target) samples, given as
+       :ref:`merged labels <chipseq-sampletable>`.
    * - ``control``
      - list of strings
      - yes
@@ -107,8 +104,7 @@ Keys of each run:
      - Extra arguments passed verbatim to the peak caller's command line.
        Default ``''``. Ignored by ``seacr``.
 
-Each ``ip`` and ``control`` value selects the merged, deduplicated BAM
-:file:`data/chipseq_merged/{merged_label}/{merged_label}.cutadapt.unique.nodups.merged.bam`.
+Each ``ip`` and ``control`` value selects a :ref:`merged BAM <ref-outputs-chipseq-merged>`.
 A value that doesn't match any ``merged_label`` fails with ``No technical
 replicates found for label ...``.
 

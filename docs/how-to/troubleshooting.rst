@@ -38,25 +38,28 @@ Find the log for a failed job
    <jobid> --format=JobID,State,ExitCode,MaxRSS,Elapsed`` shows whether the
    job was killed for running out of memory or time.
 
+.. _howto-common-errors:
+
 Fix common errors
 -----------------
 
 ``ConfigurationError: Config is missing 'genome' key`` (or ``'annotation'``, ``'organism'``)
-    The default :file:`config/config.yaml` files have no references in
-    them. Add them, or pass a reference template with ``--configfile``
-    (:ref:`howto-configure-references`).
+    The default :file:`config/config.yaml` files have no references.
+    :ref:`Configure references <howto-configure-references>` in the workflow
+    config or pass a :ref:`reference template <ref-reference-templates>`
+    with ``--configfile``.
 
 A Picard job fails immediately
     Picard rules set the Java heap to slightly less than the rule's ``mem``
     (32 GB for most of them). If the machine has less memory than that, the JVM can fail
-    at startup. Lower ``mem`` for the rule to match the machine
-    (:ref:`howto-customize-rules`).
+    at startup. :ref:`Lower the rule's memory request <howto-rule-resources>`
+    to match the machine.
 
 STAR index or STAR alignment is killed
     Building a STAR index for a mammalian genome needs about 64 GB of RAM.
     Running out of memory on a workstation can make the whole machine
-    unresponsive. Run on a cluster node (:ref:`howto-run-on-cluster`) with
-    enough memory.
+    unresponsive. :ref:`Run on a cluster node <howto-run-on-cluster>`
+    with enough memory.
 
 ``LockException`` / "Directory cannot be locked"
     Another Snakemake is running in this workflow directory, or a previous
@@ -85,9 +88,3 @@ out of date. :file:`WRAPPER_SLURM` already adds ``--rerun-incomplete`` and
 .. code-block:: bash
 
     snakemake -j 8 --rerun-incomplete --keep-going
-
-.. seealso::
-
-  - :doc:`/how-to/conda-envs`
-  - :doc:`/how-to/deploy`
-  - :doc:`/how-to/run-on-cluster`

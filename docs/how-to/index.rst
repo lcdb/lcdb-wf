@@ -5,38 +5,48 @@ How-to guides
 
 .. toctree::
    :maxdepth: 1
-   :caption: Setup and running
+   :caption: Set up a project
 
    deploy
    conda-envs
-   run-on-cluster
-   multiple-workflows
+   make-sampletable
+   technical-replicates
 
 .. toctree::
    :maxdepth: 1
-   :caption: Configuration
+   :caption: Reference genomes and annotations
 
    configure-references
    postprocess-references
-   make-sampletable
-   technical-replicates
-   determine-strandedness
-   configure-peak-calling
-   customize-rules
-
-.. toctree::
-   :maxdepth: 2
-   :caption: Results
-
-   downstream/index
 
 .. toctree::
    :maxdepth: 1
-   :caption: Other
+   :caption: Configure and run workflows
 
+   determine-strandedness
+   configure-peak-calling
+   customize-rules
+   multiple-workflows
+   run-on-cluster
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Analyze and visualize results
+
+   downstream/index
    track-hubs
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Troubleshooting and migration
+
    troubleshooting
    migrate-to-v2
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Contributing
+
    contributing/run-tests
    contributing/update-environments
    contributing/build-docs

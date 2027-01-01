@@ -3,13 +3,13 @@
 Determine library strandedness
 ==============================
 
-See https://rnabio.org/module-09-appendix/0009/12/01/StrandSettings for more
-info on strandedness. If you don't know ahead of time, you can use the default
-``fr-firststrand`` and inspect the results for RSeQC's ``infer_experiment`` in
-the MultiQC output. Correct the strandedness in the config, and re-run. Only
-the jobs affected by strandedness will be re-run.
+If you don't know the library preparation, start with the default
+``fr-firststrand``. In MultiQC, check the RSeQC *Infer experiment* results
+against the `strand settings guide
+<https://rnabio.org/module-09-appendix/0009/12/01/StrandSettings>`_.
 
-.. seealso::
+If needed, change the :ref:`stranded setting <ref-config-stranded>` in
+:file:`config/config.yaml` and re-run the workflow. Only the affected jobs
+will run again.
 
-  - :doc:`/reference/config/rnaseq`
-  - :doc:`/explanation/rnaseq-workflow`
+See :ref:`why strandedness matters <exp-rnaseq-strandedness>`.

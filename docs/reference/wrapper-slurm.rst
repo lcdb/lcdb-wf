@@ -76,8 +76,3 @@ Files
 
 Slurm's own output file (by default :file:`slurm-{jobid}.out`) only contains
 the wrapper's messages.
-
-.. seealso::
-
-  - :doc:`/how-to/run-on-cluster`
-  - :doc:`/reference/environment-variables`

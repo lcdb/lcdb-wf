@@ -15,32 +15,26 @@ a config file, but the R code stays visible and editable.
 The pieces
 ----------
 
-:file:`rnaseq.Rmd`
-    The main document. Builds DESeq2 objects, runs the contrasts, makes the QC
-    and results report, and saves everything to :file:`combined-raw.Rds` and
-    :file:`combined.Rds`. It is meant to be edited for each project.
+:file:`rnaseq.Rmd` fits the models and tests the contrasts. The other
+(optional) reports answer different questions about those same results:
+:file:`functional-enrichment.Rmd` looks for gene sets associated with each
+contrast, while :file:`gene-patterns.Rmd` groups genes by expression pattern
+across samples. Both start from the :ref:`saved analysis objects
+<ref-outputs-rnaseq-downstream>`, so neither has to fit the models again.
 
-:file:`functional-enrichment.Rmd`, :file:`gene-patterns.Rmd`
-    Optional follow-on documents. They don't re-run DESeq2; they read
-    :file:`combined-raw.Rds`, add their results, and write both ``.Rds``
-    files again, so they can be run in either order, or not at all.
+The three reports share settings and code:
 
 :file:`config.yaml`
-    Settings shared by all three documents (:ref:`ref-config-downstream`).
+    :ref:`Analysis settings <ref-config-downstream>` shared across reports.
 
 :file:`text.yaml`
     The explanatory text shown in the reports, kept out of the Rmd so the code
     stays short.
 
 :file:`lib/lcdbwf`
-    An R package with the helper functions. The Rmd files load it from disk
-    with ``devtools::load_all()``, so edits to the package show up at the next
-    render without installing anything.
-
-``combined.Rds``
-    The results in the format expected by `Carnation
-    <https://github.com/NICHD-BSPC/carnation>`_, for interactive exploration
-    (:ref:`howto-downstream-carnation`).
+    The reports load the helper package from disk with ``devtools::load_all()``.
+    Edits don't require installation, but :ref:`cached chunks
+    <howto-downstream-clear-cache>` won't pick them up until they run again.
 
 Why a list of DESeq2 objects
 ----------------------------
@@ -65,34 +59,25 @@ DESeq2 results can be slow to compute, so chunks are cached. If all
 contrasts were in one cached chunk, editing any one of them would re-run all
 of them. Putting each contrast in its own chunk keeps caching per contrast,
 but then every later chunk would need to list every contrast chunk as
-a dependency, and forgetting one gives silently stale output.
+a dependency, and forgetting one gives incorrect output with no warning.
 
 .. _assemble_variables:
 
-The naming rules for ``results_*`` chunks and ``contr_*`` variables
-(:ref:`rules`) remove that bookkeeping. The ``assemble_variables`` chunk:
-
-- depends on every chunk whose name starts with ``results_``, found
-  automatically with ``knitr::all_labels()``;
-- collects every variable whose name starts with ``contr_<index>_`` into one
-  list, ``res_list``, named by the rest of the variable name and ordered by
-  ``<index>``;
-- attaches gene annotation (symbols etc.) to each results table.
-
-Everything after that (summary table, per-contrast tabs, UpSet plots, Excel and
-TSV export, the ``.Rds`` files) works on ``res_list``, so adding a contrast is
-a matter of adding one chunk.
+The :ref:`chunk and variable naming rules <rules>` let ``assemble_variables``
+discover the contrast chunks with ``knitr::all_labels()`` and depend on them
+automatically. It collects their results into an ordered list (``res_list``)
+and attaches gene annotations. The plots, tables and optional reports all
+use that list, so a new contrast only needs one new chunk.
 
 Caching and the config
 ----------------------
 
-Many chunks pass a section of the config as a chunk option, e.g.
-``config=config$main``. knitr includes chunk options in the cache key, so
-changing a value in that section of :file:`config.yaml` re-runs exactly the
-chunks that use it. The ``cache_inputs`` chunk also adds the input count files,
-sample metadata and import settings to every later chunk, so changing those
-invalidates the whole analysis. See :ref:`howto-downstream-clear-cache` for
-what is not tracked.
+knitr includes chunk options in the cache key. Passing a plotting setting as
+a chunk option lets a plot change without rerunning a contrast, for examlpe. In
+contrast, ``cache_inputs`` adds shared inputs to every later chunk: changing
+the sample table, for example, can affect every model. See
+:ref:`howto-downstream-clear-cache` for what knitr tracks and when to
+clear the cache manually.
 
 What :file:`rnaseq.Rmd` does, chunk by chunk
 --------------------------------------------
@@ -132,10 +117,8 @@ What :file:`rnaseq.Rmd` does, chunk by chunk
    * - ``summary``, ``reportresults``, ``upsetplots``
      - Summary table, per-contrast tabs (MA plot, volcano plot, p-value
        distribution), UpSet plots of the overlap between contrasts.
-   * - ``excel``, ``write_output``
-     - :file:`results/consolidated_results.xlsx` and one TSV per contrast.
-   * - ``combined_rds``
-     - :file:`combined-raw.Rds` and :file:`combined.Rds`.
+   * - ``write_output``, ``combined_rds``
+     - Export :ref:`tables and R objects <ref-outputs-rnaseq-downstream>`.
 
 .. _lowcounts:
 
@@ -181,4 +164,3 @@ Glossary
 
   - :doc:`/tutorials/rnaseq-downstream`
   - :doc:`/how-to/downstream/index`
-  - :doc:`/reference/config/downstream`

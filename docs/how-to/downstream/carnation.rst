@@ -5,8 +5,7 @@ Explore results in Carnation
 
 `Carnation <https://github.com/NICHD-BSPC/carnation>`_ is a Shiny app for
 interactively exploring differential expression, functional enrichment and gene
-pattern results. It reads the :file:`combined.Rds` written by the downstream
-R Markdown files.
+pattern results.
 
 Carnation isn't part of :file:`env-r`. Install it in the R installation where
 you'll run the app (from Bioconductor, with R 4.6 or later at the time of
@@ -22,10 +21,8 @@ See the Carnation documentation for other installation options.
 Steps
 -----
 
-1. Render :file:`rnaseq.Rmd`, and optionally
-   :file:`functional-enrichment.Rmd` and :file:`gene-patterns.Rmd`
-   (:ref:`howto-downstream-render`). Each one updates
-   :file:`workflows/rnaseq/downstream/combined.Rds`.
+1. :ref:`Render the reports <howto-downstream-render>` you want to explore.
+   Use :file:`combined.Rds`, not :file:`combined-raw.Rds`.
 
 2. Put the object in a directory per project, with a descriptive name. For
    example:
@@ -59,6 +56,5 @@ Steps
 
 .. seealso::
 
-  - :doc:`/how-to/downstream/render`
   - :doc:`/how-to/downstream/dds-list`
   - :doc:`/explanation/rnaseq-downstream`

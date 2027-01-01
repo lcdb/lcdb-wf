@@ -16,19 +16,16 @@ and can build the conda environments. See :ref:`howto-deploy`.
                                    [--additional-r PKG ...]]
                      [--mismatch-ok] [--verbose]
 
-How it works
-------------
+Deployment order
+----------------
 
-1. Use a local repository directly, or make a temporary bare clone of a
-   remote repository.
-2. Resolve the requested revision to a commit. Check that :file:`deploy.py`
-   matches the script in that commit (see ``--mismatch-ok``). With
-   ``--organism``, find the matching reference config template in that commit.
-3. Run ``git archive`` with the :ref:`flavor's pathspecs <ref-deploy-cli-flavors>`
-   and extract the archive into ``--dest``. No Git history is copied.
-4. With ``--organism``, edit the deployed configs (:ref:`ref-deploy-cli-organism`).
-5. Write :file:`.lcdb-wf-deployment.json` (:ref:`ref-deploy-cli-record`).
-6. With ``--build-envs``, build the conda environments.
+For remote repositories, :file:`deploy.py` makes a temporary bare clone.
+It resolves the revision and checks the script and requested template
+before extracting any files. It then runs ``git archive`` with the
+:ref:`flavor's pathspecs <ref-deploy-cli-flavors>`, extracts the files into
+``--dest`` without Git history, applies any :ref:`organism settings
+<ref-deploy-cli-organism>` and writes the :ref:`ref-deploy-cli-record`.
+Optional environment builds run last.
 
 Options
 -------
@@ -68,8 +65,8 @@ Options
        one. Can only be used with ``--organism``.
    * - ``--build-envs``
      - off
-     - After deploying, create the conda environments :file:`DEST/env` from
-       :file:`env.yml` and :file:`DEST/env-r` from :file:`env-r.yml`.
+     - Create :file:`DEST/env` and :file:`DEST/env-r` from the deployed
+       environment files. See :ref:`howto-conda-build`.
    * - ``--additional-main PKG ...``
      - none
      - Extra conda packages to install into :file:`env` with
@@ -115,8 +112,6 @@ required.
 Without ``--organism``, the configs are deployed unedited.
 
 .. _ref-deploy-cli-flavors:
-
-
 
 Flavors
 -------
@@ -192,11 +187,4 @@ can't be found, if the :file:`deploy.py` being run differs from the deployed
 one (without ``--mismatch-ok``), if ``--organism`` or ``--reference`` doesn't
 identify a single template, if both ``--additional-main`` and
 ``LCDBWF_ADDITIONAL_MAIN`` are given, or if Git, archive extraction or conda
-fails. Invalid revisions, script mismatches, organisms and references are
-checked before extracting any files.
-
-.. seealso::
-
-  - :doc:`/how-to/deploy`
-  - :doc:`/how-to/conda-envs`
-  - :doc:`/how-to/multiple-workflows`
+fails.

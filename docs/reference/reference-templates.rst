@@ -3,13 +3,10 @@
 Reference config templates
 ==========================
 
-:file:`include/reference_config_templates/` has ready-made config files that
-set ``organism``, ``genome`` and ``annotation``
-(:ref:`ref-config-references`). Add one to a new project with
-``deploy.py --organism`` (:ref:`howto-deploy-organism`), or see
-:ref:`howto-configure-references` for other ways to use them.
-
-Paths are relative to :file:`include/reference_config_templates/`.
+Each template sets ``organism``, ``genome`` and ``annotation``
+(:ref:`ref-config-references`). Paths are relative to
+:file:`include/reference_config_templates/`. See :ref:`howto-configure-references`
+for how to use a template.
 
 .. list-table::
    :header-rows: 1
@@ -71,14 +68,4 @@ Paths are relative to :file:`include/reference_config_templates/`.
      - Small dm6 subset from `lcdb-test-data
        <https://github.com/lcdb/lcdb-test-data>`__
      - Uncompressed sources, gzipped with ``lib.utils.gzipped``. Used by
-       :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.
-
-The templates don't set ``stranded``, ``sampletable`` or ``peak_calling``; those
-come from the workflow's :file:`config/config.yaml` or ``--config``. The
-ChIP-seq workflow ignores ``annotation`` and ``organism``, so any template
-works for it.
-
-.. seealso::
-
-  - :doc:`/how-to/configure-references`
-  - :doc:`/reference/config/references`
+        :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.
