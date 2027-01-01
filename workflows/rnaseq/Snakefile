@@ -305,7 +305,7 @@ rule mappings:
     output:
         f"{REFERENCES}/annotation.mapping.tsv.gz",
     resources:
-        mem="24g",
+        mem="4g",
         runtime="2h",
     run:
         tsv = output[0].replace(".gz", "")

@@ -705,51 +705,48 @@ def mappings_tsv(
             "Both include_attributes and exclude_attributes were specified."
         )
 
-    res = []
-    keys = set(["__featuretype__"])
-    seen = set()
-    for f in gffutils.DataIterator(gtf):
-        ft = f.featuretype
-        if exclude_featuretypes and ft in exclude_featuretypes:
-            continue
-        if include_featuretypes and ft not in include_featuretypes:
-            continue
+    def features():
+        for f in gffutils.DataIterator(gtf):
+            if exclude_featuretypes and f.featuretype in exclude_featuretypes:
+                continue
+            if include_featuretypes and f.featuretype not in include_featuretypes:
+                continue
+            yield f
 
-        d = dict(f.attributes)
-
-        if include_attributes:
-            d = {k: v for k, v in d.items() if k in include_attributes}
-        if exclude_attributes:
-            d = {k: v for k, v in d.items() if k not in exclude_attributes}
-
-        keys.update(d.keys())
-        d["__featuretype__"] = ft
-
-        # Exclude duplicates (rather than sorting and uniq-ing the file later)
-        h = hash(str(d))
-        if h in seen:
-            continue
-        seen.update([h])
-
-        res.append(d)
-
-    def unlist_dict(d):
-        for k, v in d.items():
-            if isinstance(v, list):
-                d[k] = "|".join(v)
-        return d
-
-    # Requested attributes always get a column even when missing from the GTF
+    # If columns aren't explicitly specified, do a pass through the GTF to see
+    # what's available in the attribute columns. Then in the next pass we'll
+    # know the full set of columns and can stream directly to the output TSV.
     if include_attributes:
-        keys.update(include_attributes)
-    sorted_keys = sorted(keys)
+        keys = set(include_attributes)
+    else:
+        keys = set()
+        for f in features():
+            keys.update(f.attributes.keys())
+        if exclude_attributes:
+            keys.difference_update(exclude_attributes)
+    keys.add("__featuretype__")
+
+    # Will keep track of hashes of written dicts so we can exclude duplicates on the fly
+    seen = set()
     with open(tsv, "w") as fout:
         writer = csv.DictWriter(
-            fout, fieldnames=sorted_keys, restval="", delimiter="\t"
+            fout, fieldnames=sorted(keys), restval="", delimiter="\t"
         )
         writer.writeheader()
-        for row in res:
-            writer.writerow(unlist_dict(row))
+        for f in features():
+            row = {k: v for k, v in f.attributes.items() if k in keys}
+            row["__featuretype__"] = f.featuretype
+
+            # Deduplicate on the fly
+            h = hash(str(row))
+            if h in seen:
+                continue
+            seen.add(h)
+
+            for k, v in row.items():
+                if isinstance(v, list):
+                    row[k] = "|".join(v)
+            writer.writerow(row)
 
 
 def preflight(config, sampletable):
