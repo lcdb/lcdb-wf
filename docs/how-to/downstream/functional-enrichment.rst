@@ -63,28 +63,36 @@ Steps
    all tested terms in the ``@result`` slot; use ``as.data.frame()`` on the
    result object to get only the terms that pass.
 
-   Remove/comment out a method entry to disable it.
+   Disable a method by removing/commenting it out.
 
    For OR, use ``methods: OR: directions`` to select ``up``,
    ``down``, and/or ``changed``. Gene selection uses ``main: alpha``
-   and ``main: lfc_thresh``.
+   and ``main: lfc_thresh`` for Wald contrasts. LRT contrasts use
+   ``changed`` only, selected by adjusted p-value without a fold-change threshold.
 
-   GSEA has no direction setting. It ranks all finite scores and reports
-   positive and negative normalized enrichment scores in one result,
-   without significance or fold-change filtering. It does not use the OR
-   background settings.
+   Unlike OR, GSEA has no direction setting. It ranks all (finite) scores and
+   reports positive and negative normalized enrichment scores for Wald
+   contrasts, without significance or fold-change filtering. It does not use
+   the OR background settings.
 
-   Leave ``GSEA:`` empty or set ``methods: GSEA: ranking_column: null``
-   to rank by ``stat`` when present, or ``wald_stat`` otherwise. To select
-   a column explicitly, set ``ranking_column`` to its name. Each result
-   records the selected column in ``result@params$ranking_column``.
+   Leave ``GSEA:`` empty or set ``methods: GSEA: ranking_column: null`` to use
+   the default behavior, which is to rank by ``stat`` when present (or
+   ``wald_stat`` otherwise) for Wald results. LRT contrasts default to ``stat``
+   only. To select a column explicitly, set ``ranking_column`` to its name.
+   Leave ``score_type`` null for automatic scoring: ``std`` for Wald, which is
+   signed and therefore can be used for postive/negative ranking; and ``pos``
+   for LRT because it is not directional. Explicit values override these
+   defaults. Whatever the choice, the respective results will record the
+   selected column and scoring in ``result@params$ranking_column`` and
+   ``result@params$score_type``.
 
-3. Choose the background (``limit_background_genes``). The default,
+3. Choose the background  with ``limit_background_genes``. The default,
    ``exclude_zero_in_all``, uses genes with at least one read in the dds
-   object behind each contrast. To supply your own, set it to ``no_filter``
-   and assign ``universe_list`` in the ``background_prep`` chunk: a named list
-   with one vector of gene IDs per name in ``enrichment_results`` (the
-   report's Wald-only subset of ``res_list``).
+   object used for the respective contrast. To supply your own background list,
+   set ``limit_background_genes`` to ``no_filter`` and assign ``universe_list``
+   in the ``background_prep`` chunk. This should be a named list with one
+   vector of gene IDs per name in ``enrichment_results`` (all contrasts in
+   ``res_list`` by default).
 
 4. Render:
 
@@ -219,57 +227,55 @@ annotation database.
 
 .. _howto-enrichment-lrt:
 
-Use the helpers with LRT results
---------------------------------
+Use LRT results
+---------------
 
-The report excludes LRT contrasts, because LRT results do not have a logical
-up/down or obvious ranking metric. You can handle this manually by using
-``lcdbwf:::run_enricher()`` or ``lcdbwf:::enrich_test()``:
+The report includes LRT contrasts automatically, alongside Wald contrasts.
+Defaults are determined per contrast as follows:
 
-- For OR, select only ``changed``. LRT gene selection uses adjusted p-values
-  alone, ignoring the fold-change threshold. ``up`` and ``down`` are not
-  supported because an omnibus LRT has no single direction.
-- For GSEA, set ``methods: GSEA: ranking_column`` explicitly. ``stat``, the LRT
-  statistic, is a good choice. It is unsigned: high values mean strong evidence
-  of a change in any direction. So also set ``score_type: pos``, to look for gene
-  sets only at the top of the ranking. A positive enrichment score then means
-  that a gene set responds, not that it goes up. Don't rank by ``pvalue``: genes
-  are ranked from high to low, so the least significant would be at the top.
-- Supply background lists that are named to match exactly the results passed to
+- For OR, ``run_enricher()`` uses only ``changed``, regardless of the configured
+  directions (since "up" and "down" don't make sense for LRT). LRT gene
+  selection uses adjusted p-values alone, ignoring the fold-change threshold.
+- For GSEA, the defaults are ``ranking_column: stat`` (the LRT statistic) and
+  ``score_type: pos``. High statistics mean stronger evidence for the effect
+  tested by the full-versus-reduced model.
+- Explicit GSEA ranking and score-type settings take precedence. If you choose
+  a custom ranking, select an appropriate score type too. Don't rank by raw
+  ``pvalue``, because genes are ranked from high to low, so that would put the
+  least significant first. A p-value-based alternative is a custom
+  ``-log10(pvalue)`` column with appropriate handling of zero p-values.
+- Custom background lists must match exactly the results passed to
   ``run_enricher()``.
 
-For example, to run OR on two LRT contrasts, add this to
-:file:`functional-enrichment.Rmd` after the ``background_prep`` chunk. By then,
-the report has created ``res_list``, ``dds_list``, ``ontology_list`` and
-``config``:
+To run only a selected subset manually, use the helpers below. This assumes
+``res_list``, ``dds_list``, ``ontology_list`` and ``config`` are already loaded:
 
 .. code-block:: r
 
    lrt_results <- res_list[c("lrt_time", "lrt_treatment")]
    lrt_backgrounds <- lcdbwf:::make_enrichment_backgrounds(lrt_results, dds_list)
 
-   # Use only the settings that work with LRT results by patching the existing
-   # config
+   # Enable OR only for this manual run by patching a copy of the config.
    lrt_config <- config
    lrt_config$functional_enrichment$methods <- list(OR = list(directions = "changed"))
 
    lrt_enrich_list <- lcdbwf:::run_enricher(
        res_list = lrt_results,
        ontology_list = ontology_list,
-       config = lrt_config,
+       config = lrt_config,  # provide the patched config here
        universe_list = lrt_backgrounds
    )
 
 The results are in ``lrt_enrich_list$OR$lrt_time$changed``, with one entry per
 ontology.
 
-To run GSEA as well, add it to ``methods``:
+To run GSEA as well, add it to ``methods`` in the patched config:
 
 .. code-block:: r
 
    lrt_config$functional_enrichment$methods <- list(
        OR = list(directions = "changed"),
-       GSEA = list(ranking_column = "stat", score_type = "pos")
+       GSEA = list(ranking_column = NULL, score_type = NULL)
    )
 
 The GSEA results are then in ``lrt_enrich_list$GSEA$lrt_time$changed``.

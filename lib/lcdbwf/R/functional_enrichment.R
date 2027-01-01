@@ -2,8 +2,9 @@
 #'
 #' @param config Config object.
 #' @param method "OR" or "GSEA".
+#' @param res Optional contrast entry; LRT results use only "changed".
 #' @return Character vector of directions ("up", "down", "changed").
-enrichment_directions <- function(config, method) {
+enrichment_directions <- function(config, method, res=NULL) {
     # GSEA ranks all genes in a single run, so it has no direction. Return
     # "changed" as a placeholder so GSEA results use the same
     # contrast/direction/ontology nesting as OR results.
@@ -16,6 +17,7 @@ enrichment_directions <- function(config, method) {
         stop("functional_enrichment$methods$", method, "$directions must be a ",
              "non-empty list containing only up, down, and/or changed")
     }
+    if (!is.null(res) && check_LRT(res$res)) return("changed")
     setting
 }
 
@@ -23,8 +25,8 @@ enrichment_directions <- function(config, method) {
 #'
 #' @param res_list Named list of differential expression results. Every
 #'   contrast supplied is tested, so filter the list beforehand to skip any. LRT
-#'   results work with OR only for direction "changed", and with GSEA only if
-#'   `ranking_column` is set explicitly.
+#'   results use only "changed" for OR and default to the LRT statistic with
+#'   positive-only scoring for GSEA.
 #' @param ontology_list Output of get_ontology_list(), that is, a list with
 #'   `term2gene` and `term2name`, each a list of data.frames named by ontology.
 #' @param config Config object; `functional_enrichment$methods` is used here
@@ -69,14 +71,18 @@ run_enricher <- function(res_list, ontology_list, config,
     # all tasks in a single parallel call. Each result is stored under a key
     # "method<sep>contrast<sep>direction<sep>ontology".
     directions <- stats::setNames(lapply(methods, function(kind) {
-        enrichment_directions(config, kind)
+        enrichment_directions(config, kind)  # Validate even when res_list is empty.
+        lapply(res_list, function(res) enrichment_directions(config, kind, res))
     }), methods)
+    if (!length(res_list)) return(stats::setNames(lapply(methods, function(x) list()), methods))
 
     tasks <- do.call(rbind, lapply(methods, function(kind) {
-        expand.grid(ontology=as.character(names(config$functional_enrichment$ontologies)),
-                    direction=directions[[kind]],
-                    contrast=as.character(names(res_list)), method=kind,
-                    stringsAsFactors=FALSE)
+        do.call(rbind, lapply(names(res_list), function(name) {
+            expand.grid(ontology=as.character(names(config$functional_enrichment$ontologies)),
+                        direction=directions[[kind]][[name]],
+                        contrast=name, method=kind,
+                        stringsAsFactors=FALSE)
+        }))
     }))
 
     # tasks will be something like:
@@ -116,12 +122,12 @@ run_enricher <- function(res_list, ontology_list, config,
     # enrichment found are inculded here as NULL
     stats::setNames(lapply(methods, function(kind) {
         stats::setNames(lapply(names(res_list), function(name) {
-            stats::setNames(lapply(directions[[kind]], function(direction) {
+            stats::setNames(lapply(directions[[kind]][[name]], function(direction) {
                 ontologies <- names(config$functional_enrichment$ontologies)
                 stats::setNames(lapply(ontologies, function(ont) {
                     enrich_list_flat[[paste(kind, name, direction, ont, sep=sep)]]
                 }), ontologies)
-            }), directions[[kind]])
+            }), directions[[kind]][[name]])
         }), names(res_list))
     }), methods)
 }
@@ -193,10 +199,8 @@ gsea_ranking_column <- function(res, config) {
   }
   if (is.null(column)) {
     if (check_LRT(result)) {
-      stop("GSEA on LRT results requires an explicit ranking_column. ",
-           "Choose a ranking and GSEA scoreType appropriate to your analysis.")
-    }
-    if ("stat" %in% colnames(result)) {
+      column <- "stat"
+    } else if ("stat" %in% colnames(result)) {
       column <- "stat"
     } else if ("wald_stat" %in% colnames(result)) {
       column <- "wald_stat"
@@ -236,13 +240,43 @@ gsea_ranked_genes <- function(res, config, column=NULL) {
   sort(genes, decreasing=TRUE)
 }
 
+# If even a single term has all of its ranked genes with a score of zero, that
+# breaks the entire run (even when other terms would be fine).
+#
+# fgsea can test these sets, but later on DOSE divides by zero when
+# identifying which genes contribute to their enrichment (the "leading edge").
+#
+# Note that this issue only applies to weighted GSEA (exponent > 0; the default
+# is exponent=1; unweighted GSEA gives every gene equal weight).
+#
+# Here we effectively remove the problematic terms from the database used for
+# enrichment.
+gsea_nonzero_sets <- function(TERM2GENE, genes, exponent=1) {
+  if (!isTRUE(exponent > 0)) return(TERM2GENE)
+  terms <- as.character(TERM2GENE[[1]])
+  ids <- as.character(TERM2GENE[[2]])
+  matched <- unique(terms[ids %in% names(genes)])
+  nonzero <- unique(terms[ids %in% names(genes)[genes != 0]])
+  excluded <- setdiff(matched, nonzero)
+  if (length(excluded)) {
+    shown <- paste(head(excluded, 10)), collapse=", ")
+    if (length(excluded) > 10 shown <- paste0(shown, ", ...")
+    warning("GSEA: excluding ", length(excluded),
+            " gene set(s) with zero total ranking weight: ",
+           shown, call.=FALSE)
+  }
+  TERM2GENE[!terms %in% excluded, , drop=FALSE]
+}
+
 # Figure out which fgsea score type to use for GSEA. `score_type`
 # provided here wins over the config.
-gsea_score_type <- function(config, score_type=NULL) {
+gsea_score_type <- function(config, score_type=NULL, res=NULL) {
   if (is.null(score_type)) {
     score_type <- config$functional_enrichment$methods$GSEA$score_type
   }
-  if (is.null(score_type)) return("std")
+  if (is.null(score_type)) {
+    return(if (!is.null(res) && check_LRT(res$res)) "pos" else "std")
+  }
   if (!is.character(score_type) || length(score_type) != 1L ||
       !score_type %in% c("std", "pos", "neg")) {
     stop("GSEA score type (functional_enrichment$methods$GSEA$score_type, ",
@@ -265,12 +299,12 @@ gsea_score_type <- function(config, score_type=NULL) {
 #'   are taken from `functional_enrichment` and filter the reported terms.
 #'   The optional GSEA `ranking_column` is taken from
 #'   `functional_enrichment$methods$GSEA`. If it is NULL, GSEA ranks by
-#'   `stat`, or by the preserved `wald_stat` if `stat` is absent. The column
-#'   used will be recorded in the result's `params$ranking_column`. LRT results
-#'   require an explicit ranking column. The optional `score_type` in the same
-#'   section is "std" (default), "pos" or "neg"; use "pos" for an unsigned
-#'   ranking where high values are the most interesting, such as the LRT
-#'   statistic. It is recorded in `params$score_type`.
+#'   `stat`, or for Wald results by the preserved `wald_stat` if `stat` is absent.
+#'   LRT results default to `stat` only. The column used is recorded in
+#'   `params$ranking_column`. The optional `score_type` in the same section is
+#'   NULL (automatic), "std", "pos" or "neg". Automatic scoring uses "std" for
+#'   Wald results and "pos" for LRT results. Use "pos" for unsigned rankings
+#'   where high values are most interesting. It is recorded in `params$score_type`.
 #' @param direction One of "up", "down", or "changed" (default). Used by OR
 #'   only: Wald results are filtered by alpha and lfc_thresh from the config;
 #'   LRT results allow only "changed" and are filtered by adjusted p-value
@@ -316,7 +350,13 @@ enrich_test <- function(res, TERM2GENE, TERM2NAME, config, direction='changed', 
   } else if (kind == "GSEA"){
     column <- gsea_ranking_column(res, config)
     genes <- gsea_ranked_genes(res, config, column=column)
-    score_type <- gsea_score_type(config, scoreType)
+    score_type <- gsea_score_type(config, scoreType, res=res)
+    dots <- list(...)
+    exponent <- if (is.null(dots$exponent)) 1 else dots$exponent
+    TERM2GENE <- gsea_nonzero_sets(TERM2GENE, genes, exponent)
+    if (!any(as.character(TERM2GENE[[2]]) %in% names(genes))) {
+      return(NULL)
+    }
 
     e <- clusterProfiler::GSEA(
       genes,
@@ -887,7 +927,8 @@ write.clusterprofiler.results <- function(res, cprof.folder, label){
 #'   behave differently depending on the object.
 #'
 #' @return A list of the same shape (same nesting, same keys) but with the
-#' "leaves" replaced with whatever `func` returns.
+#' "leaves" replaced with whatever `func` returns. NULL leaves are preserved
+#' without calling `func`.
 #'
 #' @details
 #' The results from many functional enrichment runs across many contrasts can
@@ -915,11 +956,14 @@ enrich_list_lapply <- function(enrich_list, func, send_names=FALSE, ...){
       out[[name]][[direction]] <- list()
       for (ont in names(enrich_list[[name]][[direction]])){
         x <- enrich_list[[name]][[direction]][[ont]]
-        if (send_names){
-          out[[name]][[direction]][[ont]] <- func(x, name=name, direction=direction, ont=ont, ...)
+        value <- if (is.null(x)) {
+          NULL
+        } else if (send_names) {
+          func(x, name=name, direction=direction, ont=ont, ...)
         } else {
-          out[[name]][[direction]][[ont]] <- func(x, ...)
+          func(x, ...)
         }
+        out[[name]][[direction]][ont] <- list(value)
       }
     }
   }
@@ -954,6 +998,7 @@ truncate <- function(obj, truncate_to){
 #'   nested list of results
 #' @param truncate_to Truncate labels to this long
 dotplots <- function(enrich_res, config, name=NULL, direction=NULL, ont=NULL, truncate_to=50){
+  if (is.null(enrich_res) || nrow(as.data.frame(enrich_res)) == 0L) return(NULL)
   if (!is.null(name)){
     title <- paste(name, direction, ont, sep=", ")
   } else {
@@ -974,6 +1019,7 @@ dotplots <- function(enrich_res, config, name=NULL, direction=NULL, ont=NULL, tr
 #'   nested list of results
 #' @param truncate_to Truncate labels to this long
 emapplots <- function(enrich_res, config, name=NULL, direction=NULL, ont=NULL, truncate_to=50){
+  if (is.null(enrich_res) || nrow(as.data.frame(enrich_res)) == 0L) return(NULL)
   if (!is.null(name)){
     title <- paste(name, direction, ont, sep=", ")
   } else {
@@ -995,6 +1041,7 @@ emapplots <- function(enrich_res, config, name=NULL, direction=NULL, ont=NULL, t
 #'   nested list of results
 #' @param truncate_to Truncate labels to this long
 cnetplots <- function(enrich_res, config, name=NULL, direction=NULL, ont=NULL, truncate_to=50){
+  if (is.null(enrich_res) || nrow(as.data.frame(enrich_res)) == 0L) return(NULL)
   if (!is.null(name)){
     title <- paste(name, direction, ont, sep=", ")
   } else {

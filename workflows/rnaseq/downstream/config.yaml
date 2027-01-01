@@ -18,7 +18,7 @@
 
 # ORGANISM ---------------------------------------------------------------------
 # Required: genus and species used for AnnotationHub and functional enrichment.
-genus_species: ""
+genus_species: "Drosophila melanogaster"
 
 
 # MAIN -------------------------------------------------------------------------
@@ -237,17 +237,19 @@ functional_enrichment:
   #       and main.lfc_thresh) for each direction listed: up, down, changed.
   #   GSEA: ranked gene set enrichment using all genes; no direction setting.
   #       An empty "GSEA:" entry uses the defaults.
-  # The report runs both methods on Wald contrasts only.
+  #
+  # LRT OR always uses changed only, selected by main.alpha without a fold-change threshold.
   methods:
     OR:
       directions: ["up", "down", "changed"]
     GSEA:
       # Results column used to rank genes. null uses stat, or wald_stat if
-      # stat is absent (e.g., removed by shrinkage).
+      # stat is absent in Wald results (e.g., removed by shrinkage).
+      # LRT defaults to stat only.
       ranking_column: null
-      # std: find gene sets at either end of the ranking. pos: only the top; use
-      # for unsigned rankings such as the LRT statistic. neg: only the bottom.
-      score_type: std
+      # null: std for Wald, pos for LRT. Explicit values override this default:
+      # std: either end; pos: top only; neg: bottom only.
+      score_type: null
 
   # This sets the `universe` argument of the `enricher` function to choose an option how to limit
   # background genes. Choose one from the following options:

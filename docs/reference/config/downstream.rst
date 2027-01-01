@@ -289,23 +289,31 @@ indentation).
    * - ``methods.OR.directions``
      - list of strings
      - ``[up, down, changed]``
-     - Non-empty list of ``up``, ``down``, and/or ``changed``, shared
-       by all contrasts. Selects genes using ``main.alpha`` and
-       ``main.lfc_thresh``; ``changed`` includes either direction.
+     - Non-empty list of ``up``, ``down``, and/or ``changed`` for Wald
+       contrasts. Selects genes using ``main.alpha`` and ``main.lfc_thresh``;
+       ``changed`` includes either direction. LRT contrasts use only
+       ``changed``, selected by adjusted p-value without a fold-change
+       threshold.
    * - ``methods.GSEA.ranking_column``
      - string or null
      - ``null``
-     - Ranking column; defaults to ``stat``, then preserved ``wald_stat``.
+     - Ranking column; defaults to ``stat``, then preserved ``wald_stat`` for
+       Wald results. LRT results default to ``stat`` only.
        Uses all finite scores, without gene-significance filtering; recorded
        in ``params$ranking_column``. Empty or all-tied rankings are rejected.
+       Gene sets whose matched genes all have zero scores are excluded with
+       a warning (unless using an unweighted, zero-exponent analysis).
+       Zero-scored genes remain in the ranking. If no matched sets remain,
+       GSEA returns no result.
    * - ``methods.GSEA.score_type``
-     - string
-     - ``std``
+     - string or null
+     - ``null``
      - Which end of the ranking to look for gene sets in: ``std`` (either end),
        ``pos`` (top only) or ``neg`` (bottom only). Passed to ``fgsea`` as
-       ``scoreType``. Keep ``std`` for signed rankings such as the Wald
-       statistic. Use ``pos`` for unsigned rankings such as the LRT statistic
-       (see :ref:`howto-enrichment-lrt`). Recorded in ``params$score_type``.
+       ``scoreType``. ``null`` indicates "default", which is determined per
+       contrast. Specifically, ``std`` for Wald and ``pos`` for LRT. Explicit
+       values override these defaults, including for custom rankings (see
+       :ref:`howto-enrichment-lrt`). Recorded in ``params$score_type``.
    * - ``limit_background_genes``
      - string
      - ``"exclude_zero_in_all"``
@@ -317,10 +325,10 @@ indentation).
 
 .. note::
 
-   For likelihood ratio tests (LRT) it's unclear what the default should be and
-   whether the additional code complexity to handle functional enrichment for
-   LRT is worth it. The report selects Wald contrasts only, but you can handle
-   LRT contrasts manually -- see :ref:`howto-enrichment-lrt`.
+   The report includes both Wald and LRT contrasts. LRT enrichment is
+   non-directional by nature since it tests gene sets for evidence of the
+   effect tested by the full-versus-reduced model. See
+   :ref:`howto-enrichment-lrt`.
 
 .. seealso::
 

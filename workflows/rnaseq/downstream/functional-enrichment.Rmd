@@ -45,6 +45,14 @@ Functional enrichment analysis tests to see if the genes of interest (e.g., up,
 down, changed in a particular contrast) are found more often than expected in
 a particular annotation category.
 
+Two methods are available here, overrepresentation testing (OR) and gene set
+enrichment analysis (GSEA). They both address enrichment, but in different ways.
+
+If there are any likelihood ratio test (LRT) contrasts, they are handled
+separately -- the results of these tests are not directional, so up/down
+doesn't make sense. But we can look for functional enrichment in the changed
+genes.
+
 ```{r load_helpers}
 # Load the lcdbwf R package, which is stored locally.
 # This package has many custom functions used throughout this document.
@@ -66,22 +74,17 @@ obj <- readRDS('combined-raw.Rds')
 res_list <- obj$res_list
 dds_list <- obj$dds_list
 
-# Run enrichment on Wald contrasts only. LRT contrasts are dropped from this
-# subset but remain in res_list and in the saved results so they can be
-# manually run.
-enrichment_results <- res_list[
-  !vapply(res_list, function(x) lcdbwf:::check_LRT(x$res), logical(1))
-]
+# Run enrichment on all contrasts. LRT uses changed-only OR and, by default,
+# the LRT statistic with positive-only GSEA scoring.
+enrichment_results <- res_list
 enrich_list <- list()
 
-# check if 'rld_list' exists in the object, if not sets to NULL
 if(!'rld_list' %in% names(obj)){
   rld_list <- NULL
 } else {
   rld_list <- obj$rld_list
 }
 
-# check if 'degpatterns_list' exists in the object, if not sets to NULL
 if(!'degpatterns_list' %in% names(obj)){
   degpatterns_list <- NULL
 } else {
