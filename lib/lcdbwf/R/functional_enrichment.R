@@ -259,8 +259,8 @@ gsea_nonzero_sets <- function(TERM2GENE, genes, exponent=1) {
   nonzero <- unique(terms[ids %in% names(genes)[genes != 0]])
   excluded <- setdiff(matched, nonzero)
   if (length(excluded)) {
-    shown <- paste(head(excluded, 10), collapse=", "))
-    if (length(excluded) > 10 shown <- paste0(shown, ", ...")
+    shown <- paste(head(excluded, 10), collapse=", ")
+    if (length(excluded) > 10) shown <- paste0(shown, ", ...")
     warning("GSEA: excluding ", length(excluded),
             " gene set(s) with zero total ranking weight: ",
            shown, call.=FALSE)
