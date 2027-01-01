@@ -746,6 +746,7 @@ compose_results <- function(res_list=NULL,
                   }
 
                   eres <- enrich_list[[ toks[1] ]][[ toks[2] ]][[ toks[3] ]]
+                  if (is.null(eres)) return(NULL)
 
                   df <- enrich_to_genetonic(eres, res)
 
@@ -772,8 +773,10 @@ compose_results <- function(res_list=NULL,
 
         for(z in names(enrich_list[[ x ]][[ y ]])){
           key <- paste(x, y, z, sep=sep)
-          enrich_list_slim[[ x ]][[ y ]][[ z ]] <- enrich_list[[ x ]][[ y ]][[ z ]]@result
-          genetonic[[ x ]][[ y ]][[ z ]] <- flat_obj[[key]]
+          eres <- enrich_list[[ x ]][[ y ]][[ z ]]
+          enrich_list_slim[[ x ]][[ y ]][z] <- list(
+            if (is.null(eres)) NULL else eres@result)
+          genetonic[[ x ]][[ y ]][z] <- list(flat_obj[[key]])
         }
       }
     }
@@ -812,11 +815,17 @@ compose_results <- function(res_list=NULL,
 #'
 #' @export
 enrich_to_genetonic <- function(enrich, res){
+    if (is.null(enrich)) return(NULL)
+    if ((is(enrich, 'enrichResult') || is(enrich, 'gseaResult')) &&
+        nrow(enrich@result) == 0L) return(NULL)
     suppressMessages({
-      if(class(enrich) == 'enrichResult')
-        l_gs <- shake_enrichResult(enrich)
-      else if(class(enrich) == 'gseaResult')
-        l_gs <- shake_gsenrichResult(enrich)
+      if (is(enrich, 'enrichResult')) {
+        l_gs <- GeneTonic::shake_enrichResult(enrich)
+      } else if (is(enrich, 'gseaResult')) {
+        l_gs <- GeneTonic::shake_gsenrichResult(enrich)
+      } else {
+        stop("Expected an enrichResult, gseaResult, or NULL")
+      }
     })
 
     if(!'gene' %in% colnames(res)){
@@ -834,7 +843,7 @@ enrich_to_genetonic <- function(enrich, res){
     anno_df <- res[,idx]
     colnames(anno_df) <- c('gene_id', 'gene_name')
 
-    l_gs <- get_aggrscores(l_gs, res, anno_df)
+    l_gs <- GeneTonic::get_aggrscores(l_gs, res, anno_df)
     return(list(l_gs=l_gs, anno_df=anno_df))
 }
 
