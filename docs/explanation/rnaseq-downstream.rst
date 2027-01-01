@@ -73,7 +73,7 @@ Caching and the config
 ----------------------
 
 knitr includes chunk options in the cache key. Passing a plotting setting as
-a chunk option lets a plot change without rerunning a contrast, for examlpe. In
+a chunk option lets a plot change without rerunning a contrast, for example. In
 contrast, ``cache_inputs`` adds shared inputs to every later chunk: changing
 the sample table, for example, can affect every model. See
 :ref:`howto-downstream-clear-cache` for what knitr tracks and when to

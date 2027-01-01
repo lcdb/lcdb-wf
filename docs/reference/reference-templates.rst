@@ -68,4 +68,4 @@ for how to use a template.
      - Small dm6 subset from `lcdb-test-data
        <https://github.com/lcdb/lcdb-test-data>`__
      - Uncompressed sources, gzipped with ``lib.utils.gzipped``. Used by
-        :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.
+       :file:`run_test.sh` in the RNA-seq and ChIP-seq workflows.

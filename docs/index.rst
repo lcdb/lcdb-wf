@@ -16,6 +16,10 @@ Run a small example on a single Linux machine:
 - :ref:`tut-first-rnaseq-run`, then :ref:`analyze the counts in R <tut-rnaseq-downstream>`.
 - :ref:`tut-first-chipseq-run`.
 
+.. _getting-started:
+.. _tut-getting-started:
+.. _setup-proj:
+
 Analyze your own data
 ---------------------
 
@@ -58,7 +62,7 @@ Browse the documentation
     Guided first runs with example data.
 
 :ref:`howto-index`
-    Step-by-step recipes
+    Step-by-step recipes.
 
 :ref:`ref-index`
     Config keys, sample table columns, outputs and release notes.

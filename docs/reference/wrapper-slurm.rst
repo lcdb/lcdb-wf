@@ -68,11 +68,19 @@ Files
 -----
 
 :file:`logs/`
-    Created in the workflow directory if missing.
+    Created in the workflow directory if missing. Cluster profiles may write
+    individual rule jobs' scheduler stdout/stderr here; the profile or
+    executor determines the actual paths and filenames. These are separate
+    from tool logs under sample and reference directories.
 
 :file:`Snakefile_YYYY-MM-DD_HHMM.log`
     Snakemake's stdout and stderr (and the ``time`` output), in the workflow
     directory, named by start time.
 
-Slurm's own output file (by default :file:`slurm-{jobid}.out`) only contains
-the wrapper's messages.
+The wrapper job's Slurm output file (by default
+:file:`slurm-{jobid}.out`) contains wrapper messages and any scheduler
+errors for that job, rather than Snakemake's redirected output. Separately
+submitted rule jobs have their own scheduler output files.
+
+See :ref:`howto-find-job-logs` for locating a failed rule's logs, including
+rules without an explicit tool log.

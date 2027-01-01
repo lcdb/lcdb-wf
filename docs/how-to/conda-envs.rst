@@ -52,14 +52,15 @@ Add packages
 
 During deployment, add packages to the :ref:`deployment command <howto-deploy>`
 with ``--additional-main`` or ``--additional-r``. For example, to include the
-Slurm executor plugin, use ``--build-envs --additional-main
-snakemake-executor-plugin-slurm``.
+executor plugin needed by the :ref:`NIH-HPC profile for Biowulf
+<howto-run-on-cluster>`, use ``--build-envs --additional-main
+snakemake-executor-plugin-cluster-generic``.
 
 In an existing project, install packages directly by path:
 
 .. code-block:: bash
 
-    conda install -p ./env snakemake-executor-plugin-slurm
+    conda install -p ./env snakemake-executor-plugin-cluster-generic
     conda install -p ./env-r r-pheatmap
 
 .. _conda-troubleshooting:

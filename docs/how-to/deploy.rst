@@ -71,6 +71,12 @@ If the dry run fails, :ref:`check for common errors <howto-common-errors>`.
 If the job list looks right, run locally with ``snakemake -j 2`` (adjust the
 core count as needed) or :ref:`submit to a cluster <howto-run-on-cluster>`.
 
+.. warning::
+
+   Some jobs need a lot of memory, and ``-j`` doesn't limit it. For RNA-seq,
+   building the STAR index and aligning to a mammalian genome request 64 GB
+   each. Use a cluster unless your machine has enough.
+
 .. _updating:
 
 Compare your project with upstream

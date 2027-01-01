@@ -176,7 +176,8 @@ If you change the ranking, check the :ref:`score type
 <ref-config-downstream-functional-enrichment>` too. Don't rank by raw
 ``pvalue``: descending order would put the least significant genes first.
 For a p-value-based ranking, use a custom ``-log10(pvalue)`` column and handle
-zero p-values explicitly. This would also need ``score_type: pos`` for GSEA.
+zero p-values explicitly. LRT contrasts already default to ``score_type: pos``,
+which suits this ranking; for Wald contrasts, set it explicitly.
 
 To run only selected contrasts in R, build backgrounds for that same
 subset. This assumes ``res_list``, ``dds_list``, ``ontology_list`` and
