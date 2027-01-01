@@ -55,6 +55,46 @@ check_gsea_result <- function(result, fixture) {
   expect_identical(tab$Description[match("positive", tab$ID)], "Positive pathway")
 }
 
+test_that("GSEA excludes zero-weight sets without dropping zero-ranked genes", {
+  fixture <- gsea_fixture()
+  fixture$res_list$contrast$res$stat[106:135] <- 0
+  res <- fixture$res_list$contrast
+  withr::local_seed(42)
+  expect_warning(
+    result <- enrich_test(res, fixture$ontology_list$term2gene$toy,
+      fixture$ontology_list$term2name$toy, fixture$config,
+      kind="GSEA", verbose=FALSE, nPermSimple=1000),
+    "excluding 1 gene set.*middle"
+  )
+  expect_s4_class(result, "gseaResult")
+  expect_false("middle" %in% names(result@geneSets))
+  expect_true(all(c("positive", "negative") %in% result@result$ID))
+  expect_identical(result@geneList, gsea_ranked_genes(res, fixture$config))
+  expect_equal(sum(result@geneList == 0), 30)
+})
+
+test_that("GSEA returns NULL when every matched set has zero weight", {
+  fixture <- gsea_fixture()
+  fixture$res_list$contrast$res$stat[106:135] <- 0
+  t2g <- subset(fixture$ontology_list$term2gene$toy, term == "middle")
+  expect_warning(
+    result <- enrich_test(fixture$res_list$contrast, t2g,
+      fixture$ontology_list$term2name$toy, fixture$config, kind="GSEA"),
+    "excluding 1 gene set.*middle"
+  )
+  expect_null(result)
+})
+
+test_that("zero-weight filtering preserves unmatched sets and unweighted GSEA", {
+  genes <- c(a=1, b=0, c=-1)
+  t2g <- data.frame(term=c("mixed", "mixed", "zero", "unmatched"),
+                    gene=c("a", "b", "b", "absent"))
+  expect_warning(filtered <- gsea_nonzero_sets(t2g, genes),
+                 "excluding 1 gene set.*zero")
+  expect_identical(filtered, t2g[c(1, 2, 4), ])
+  expect_identical(gsea_nonzero_sets(t2g, genes, exponent=0), t2g)
+})
+
 test_that("GSEA ranks all finite Wald statistics and converts leading-edge IDs", {
   fixture <- gsea_fixture()
   res <- fixture$res_list$contrast
@@ -241,24 +281,29 @@ test_that("GSEA score_type is configurable and defaults to std", {
   expect_true(all(neg@result$NES <= 0))
 })
 
-test_that("OR and GSEA with score_type run together on LRT results", {
+test_that("OR and GSEA resolve defaults per contrast in mixed Wald/LRT runs", {
   fixture <- gsea_fixture()
   res <- fixture$res_list$contrast$res
   res$stat <- seq(6, 0.1, length.out=nrow(res))
   res$padj[1:40] <- 0.01
   res <- DESeq2::DESeqResults(S4Vectors::DataFrame(res))
   S4Vectors::metadata(res)$test <- "LRT"
+  fixture$res_list$wald <- fixture$res_list$contrast
   fixture$res_list$contrast$res <- res
   fixture$config$functional_enrichment$methods <- list(
-    OR=list(directions="changed"),
-    GSEA=list(ranking_column="stat", score_type="pos"))
+    OR=list(directions=c("up", "down", "changed")),
+    GSEA=list(ranking_column=NULL, score_type=NULL))
   # This is the background for OR
-  universe <- list(contrast=rownames(res))
+  universe <- list(contrast=rownames(res), wald=rownames(res))
   withr::local_seed(42)
   result <- run_enricher(fixture$res_list, fixture$ontology_list,
                          fixture$config, cores=1, universe_list=universe)
   expect_s4_class(result$OR$contrast$changed$toy, "enrichResult")
+  expect_named(result$OR$contrast, "changed")
+  expect_named(result$OR$wald, c("up", "down", "changed"))
+  expect_identical(result$GSEA$wald$changed$toy@params$score_type, "std")
   gsea <- result$GSEA$contrast$changed$toy
+  expect_identical(gsea@params$ranking_column, "stat")
   expect_s4_class(gsea, "gseaResult")
   expect_identical(gsea@params$score_type, "pos")
   expect_true(all(gsea@result$NES >= 0))

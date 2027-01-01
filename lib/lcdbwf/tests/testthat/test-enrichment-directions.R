@@ -6,6 +6,7 @@ direction_fixture <- function() {
   S4Vectors::metadata(result)$test <- "Wald"
   lrt <- result
   lrt$log2FoldChange <- 0
+  lrt$stat <- c(3, 2, 1)
   S4Vectors::metadata(lrt)$test <- "LRT"
   list(
     results=list(pairwise=list(res=result), omnibus=list(res=lrt)),
@@ -33,11 +34,9 @@ direction_probe <- function() {
   run
 }
 
-test_that("report selection preserves Wald gene selection and result consumers", {
+test_that("Wald gene selection and result consumers remain unchanged", {
   fixture <- direction_fixture()
-  # Match the report policy; run_enricher itself does not select contrasts.
-  results <- fixture$results[
-    !vapply(fixture$results, function(x) check_LRT(x$res), logical(1))]
+  results <- fixture$results["pairwise"]
   output <- direction_probe()(results, list(), fixture$config, cores=1,
     universe_list=list(pairwise="wald_background"))
   expect_named(output, c("OR", "GSEA"))
@@ -113,14 +112,13 @@ test_that("the runner leaves rankings and cutoffs to enrichment tasks", {
   environment(run)$enrich_test <- function(...) "task ran"
   output <- run(fixture$results, list(), fixture$config)
   expect_identical(output$GSEA$pairwise$changed$BP, "task ran")
-  expect_identical(output$OR$omnibus$up$BP, "task ran")
+  expect_named(output$OR$omnibus, "changed")
+  expect_identical(output$OR$omnibus$changed$BP, "task ran")
 })
 
 test_that("the runner processes explicitly supplied LRT contrasts for both methods", {
   for (legacy in c(FALSE, TRUE)) {
     fixture <- direction_fixture()
-    fixture$config$functional_enrichment$methods$OR$directions <- "changed"
-    fixture$config$functional_enrichment$methods$GSEA$ranking_column <- "stat"
     if (legacy) {
       S4Vectors::metadata(fixture$results$omnibus$res)$test <- NULL
       S4Vectors::mcols(fixture$results$omnibus$res)$description <- c(
@@ -132,17 +130,21 @@ test_that("the runner processes explicitly supplied LRT contrasts for both metho
     expect_identical(output$OR$omnibus$changed$BP$genes,
                      c("up_gene", "down_gene", "neutral"))
     expect_identical(output$OR$omnibus$changed$BP$universe, "lrt_background")
+    expect_named(output$OR$pairwise, c("up", "down", "changed"))
+    expect_named(output$OR$omnibus, "changed")
     expect_identical(output$GSEA$omnibus$changed$BP$genes,
-                     c(up_gene=3, neutral=1, down_gene=-3))
+                     c(up_gene=3, down_gene=2, neutral=1))
   }
 })
 
-test_that("invalid LRT selections fail in enrichment tasks", {
+test_that("LRT uses changed even when configured OR directions omit it", {
   fixture <- direction_fixture()
-  run <- direction_probe()
-  expect_error(run(fixture$results, list(), fixture$config), "no single direction")
-  fixture$config$functional_enrichment$methods$OR$directions <- "changed"
-  expect_error(run(fixture$results, list(), fixture$config), "explicit ranking_column")
+  fixture$config$functional_enrichment$methods$OR$directions <- c("up", "down")
+  output <- direction_probe()(fixture$results, list(), fixture$config)
+  expect_named(output$OR$pairwise, c("up", "down"))
+  expect_named(output$OR$omnibus, "changed")
+  expect_identical(output$OR$omnibus$changed$BP$genes,
+                   c("up_gene", "down_gene", "neutral"))
 })
 
 test_that("empty inputs return empty results for both methods", {
